@@ -1,0 +1,55 @@
+<div class="page-container">
+  <div class="flex gap-2 print-actions">
+    <a pButton [label]="isSale ? 'Voltar à venda' : 'Voltar à OS'" class="no-underline" [routerLink]="[isSale ? '/sales' : '/service-orders', orderId]"></a>
+    <button pButton type="button" label="Imprimir" icon="pi pi-print" [disabled]="!preview()" (click)="print()"></button>
+  </div>
+  @if (loading()) { <p>Carregando nota fiscal...</p> }
+  @if (error()) {
+    <div role="alert">
+      <p>Não foi possível localizar a nota fiscal.</p>
+      <button pButton type="button" label="Tentar novamente" icon="pi pi-refresh" (click)="load()"></button>
+    </div>
+  }
+  @if (preview(); as doc) {
+    <article class="fiscal-preview">
+      <div class="watermarks" aria-hidden="true">
+        @for (row of [1,2,3,4,5,6,7,8]; track row) { <span>SEM VALOR FISCAL - SIMULAÇÃO</span> }
+      </div>
+      <header>
+        <h1>{{ doc.type === 'NFE' ? 'DANFE simulado' : 'NFS-e simulada' }}</h1>
+        <p>{{ doc.issuer.name }}</p>
+        <p>CNPJ: {{ formatDocument(doc.issuer.document) }} | {{ doc.type === 'NFE' ? 'IE' : 'IM' }}: {{ doc.issuer.registration || '—' }}</p>
+        <p>{{ doc.issuer.address }}</p>
+        <p>{{ types[doc.type] }} Nº {{ doc.number }} / Série {{ doc.series }} | {{ statuses[fiscal()!.status] }}</p>
+        <p>Emissão: {{ doc.issuedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        @if (key()) { <p>Chave de acesso: {{ key() }}</p> }
+        <p>Protocolo: {{ doc.protocol || fiscal()?.protocol }}</p>
+      </header>
+      <h2>{{ doc.type === 'NFE' ? 'Destinatário' : 'Tomador' }}</h2>
+      <p>{{ isSale ? "Venda" : "OS" }} #{{ orderId }} · {{ doc.recipient.name }}</p>
+      @if (doc.recipient.document) { <p>CPF/CNPJ: {{ formatDocument(doc.recipient.document) }}</p> }
+      <p>{{ doc.recipient.address }}</p>
+      @if (doc.recipient.registration) { <p>IE: {{ doc.recipient.registration }}</p> }
+      <h2>{{ doc.type === 'NFE' ? 'Itens' : 'Serviços' }}</h2>
+      <table>
+        <thead><tr><th>Descrição</th><th>Quantidade</th><th>Unitário</th><th>Desconto</th><th>Total</th></tr></thead>
+        <tbody>@for (item of doc.items; track $index) {
+          <tr><td>{{ item.description }}</td><td>{{ item.quantity }}</td><td>{{ item.unitPrice | currency:'BRL' }}</td><td>{{ item.discount | currency:'BRL' }}</td><td>{{ item.total | currency:'BRL' }}</td></tr>
+        }</tbody>
+      </table>
+      <p>Valor bruto: {{ doc.gross | currency:'BRL' }} | Descontos: {{ doc.discount | currency:'BRL' }}</p>
+      @if (doc.serviceCode) {
+        <p>Item da lista de serviços: {{ doc.serviceCode }}</p>
+        <p>Base de cálculo: {{ doc.issBase | currency:'BRL' }} | Alíquota ISS: {{ doc.issRate }}% | ISS: {{ doc.iss | currency:'BRL' }}</p>
+      }
+      @if (doc.payments.length) {
+        <h2>Pagamentos</h2>
+        @for (payment of doc.payments; track $index) {
+          <p>{{ payment.method }}: {{ payment.amount | currency:'BRL' }}</p>
+        }
+      }
+      <h2>Total da nota: {{ doc.total | currency:'BRL' }}</h2>
+      <p>Simulação: nenhuma nota é enviada à SEFAZ e não tem valor fiscal.</p>
+    </article>
+  }
+</div>

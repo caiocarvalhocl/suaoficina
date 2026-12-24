@@ -1,0 +1,38 @@
+.actions-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+:host ::ng-deep {
+  .action-btn {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    &.btn-secondary {
+      color: var(--text-color-secondary);
+      &:hover {
+        background-color: var(--surface-hover);
+        color: var(--info-color);
+      }
+    }
+    &.btn-danger {
+      color: var(--danger-text);
+      &:hover {
+        background-color: var(--surface-hover);
+        color: var(--danger-text);
+      }
+    }
+    &.btn-success {
+      color: var(--primary-700);
+      &:hover {
+        background-color: var(--surface-hover);
+        color: var(--primary-700);
+      }
+    }
+    .p-button-icon {
+      font-size: 1rem;
+    }
+  }
+}
+

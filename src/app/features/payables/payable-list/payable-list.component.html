@@ -1,0 +1,54 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <h1>Contas a pagar</h1>
+    <a routerLink="/payables/new" pButton icon="pi pi-plus" label="Nova conta"></a>
+  </div>
+  @if (summary(); as data) {
+    <div class="kpi-row">
+      <div class="card kpi-card"><p class="kpi-label">Em aberto ({{ data.openCount }})</p><strong class="kpi-value">{{ data.openTotal | currency:'BRL' }}</strong></div>
+      <div class="card kpi-card"><p class="kpi-label">Atrasadas ({{ data.overdueCount }})</p><strong class="kpi-value">{{ data.overdueTotal | currency:'BRL' }}</strong></div>
+      <div class="card kpi-card"><p class="kpi-label">Vence hoje</p><strong class="kpi-value">{{ data.dueTodayTotal | currency:'BRL' }}</strong></div>
+      <div class="card kpi-card"><p class="kpi-label">Próximos 7 dias</p><strong class="kpi-value">{{ data.dueNext7DaysTotal | currency:'BRL' }}</strong></div>
+      <div class="card kpi-card"><p class="kpi-label">Pago no mês</p><strong class="kpi-value">{{ data.paidThisMonthTotal | currency:'BRL' }}</strong></div>
+    </div>
+  } @else if (summaryError()) {
+    <p role="alert">{{ summaryError() }} <button pButton label="Tentar novamente" (click)="loadSummary()"></button></p>
+  } @else {
+    <p-skeleton height="6rem" styleClass="mb-3"></p-skeleton>
+  }
+  <div class="card">
+    <form class="filter-bar mb-4" [formGroup]="form" (ngSubmit)="apply()">
+      <div class="filter-field filter-field-search"><label for="payable-list-search">Busca</label><input id="payable-list-search" pInputText class="w-full" formControlName="search" placeholder="Descrição ou documento"></div>
+      <div class="filter-field"><label for="payable-list-status">Situação</label><select id="payable-list-status" class="p-inputtext w-full" formControlName="status">
+          <option value="">Todas</option><option value="OPEN">Em aberto</option><option value="PAID">Paga</option><option value="CANCELLED">Cancelada</option>
+        </select>
+      </div>
+      @if (suppliers(); as options) {
+        <div class="filter-field"><label for="payable-list-supplierId">Fornecedor</label><select id="payable-list-supplierId" class="p-inputtext w-full" formControlName="supplierId">
+            <option [ngValue]="null">Todos</option>
+            @for (supplier of options; track supplier.id) { <option [ngValue]="supplier.id">{{ supplier.name }}</option> }
+          </select>
+        </div>
+      }
+      <div class="filter-field"><label for="payable-list-dueFrom">Vencimento de</label><input id="payable-list-dueFrom" pInputText type="date" class="w-full" formControlName="dueFrom"></div>
+      <div class="filter-field"><label for="payable-list-dueTo">Vencimento até</label><input id="payable-list-dueTo" pInputText type="date" class="w-full" formControlName="dueTo"></div>
+      <label class="filter-checkbox" for="payable-overdue"><input type="checkbox" id="payable-overdue" formControlName="overdue"> Somente atrasadas</label>
+      <div><button pButton type="submit" label="Aplicar" icon="pi pi-search"></button></div>
+    </form>
+    @if (loading()) { <p-skeleton height="4rem"></p-skeleton> }
+    @if (error()) {
+      <div class="empty-state" role="alert"><p>{{ error() }}</p><button pButton label="Tentar novamente" (click)="load({first: first(), rows: rows()})"></button></div>
+    } @else {
+      <p-table [value]="items()" [lazy]="true" [lazyLoadOnInit]="false" [paginator]="true" [first]="first()" [rows]="rows()" [totalRecords]="totalRecords()" [loading]="loading()" (onLazyLoad)="load($event)" styleClass="p-datatable-sm" sortField="dueDate" [sortOrder]="1">
+        <ng-template pTemplate="header"><tr><th>Descrição</th><th>Fornecedor</th><th>Documento</th><th pSortableColumn="amount">Valor <p-sortIcon field="amount"></p-sortIcon></th><th pSortableColumn="dueDate">Vencimento <p-sortIcon field="dueDate"></p-sortIcon></th><th>Situação</th><th>Ações</th></tr></ng-template>
+        <ng-template pTemplate="body" let-item>
+          <tr><td>{{ item.description }}</td><td>{{ supplierName(item.supplierId) }}</td><td>{{ item.invoiceNumber || '—' }}</td><td>{{ item.amount | currency:'BRL' }}</td><td>{{ item.dueDate | date:'dd/MM/yyyy' }}</td>
+            <td><p-tag [value]="item.overdue ? 'Atrasada' : (item.status === 'OPEN' ? labels.OPEN : item.status === 'PAID' ? labels.PAID : labels.CANCELLED)" [severity]="item.overdue ? 'danger' : item.status === 'PAID' ? 'success' : item.status === 'OPEN' ? 'warning' : 'info'"></p-tag></td>
+            <td><a pButton [routerLink]="['/payables', item.id]" [label]="item.status === 'OPEN' ? 'Editar' : 'Ver'" class="p-button-sm p-button-outlined white-space-nowrap"></a></td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">Nenhuma conta encontrada.</td></tr></ng-template>
+      </p-table>
+    }
+  </div>
+</div>

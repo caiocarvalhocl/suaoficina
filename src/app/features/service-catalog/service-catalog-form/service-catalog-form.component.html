@@ -1,0 +1,40 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ isEditing() ? "Editar Serviço" : "Novo Serviço" }}</h1>
+    </div>
+    <button pButton routerLink="/service-catalog" icon="pi pi-arrow-left" label="Voltar" class="p-button-outlined p-button-secondary p-button-sm"></button>
+  </div>
+  <div class="card form-card">
+    @if (loading()) {
+      <p-skeleton height="4rem"></p-skeleton>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <p>Não foi possível carregar o cadastro</p>
+        <button pButton label="Tentar novamente" (click)="load()"></button>
+      </div>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <h5 class="section-title"><i class="pi pi-list"></i> Dados do cadastro</h5>
+        <div class="formgrid grid">
+          <app-form-field label="Nome" inputId="name" [required]="true" colClass="col-12">
+            <input pInputText id="name" formControlName="name" maxlength="120" />
+          </app-form-field>
+          <app-form-field label="Descrição" inputId="description" colClass="col-12">
+            <textarea pInputTextarea id="description" formControlName="description" maxlength="255" rows="3"></textarea>
+
+          </app-form-field>
+          <app-form-field label="Preço padrão (R$)" inputId="defaultPrice" colClass="col-12" [required]="true">
+            <p-inputNumber inputId="defaultPrice" formControlName="defaultPrice" mode="currency" currency="BRL" locale="pt-BR" [min]="0.01" [max]="99999999.99" styleClass="w-full"></p-inputNumber>
+
+          </app-form-field>
+        </div>
+        <div class="form-actions">
+          <button pButton type="button" label="Cancelar" class="p-button-text p-button-secondary" routerLink="/service-catalog"></button>
+          <button pButton type="submit" [label]="isEditing() ? 'Atualizar' : 'Salvar'" icon="pi pi-check" [loading]="saving()" [disabled]="form.invalid || saving()" class="p-button-primary px-4"></button>
+        </div>
+      </form>
+    }
+  </div>
+</div>
+<p-toast></p-toast>

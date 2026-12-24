@@ -1,0 +1,285 @@
+@if (canManage()) {
+<section class="card form-card" aria-labelledby="payments-title">
+  <div class="section-header">
+    <h5 class="section-title" id="payments-title">
+      <i class="pi pi-wallet"></i> Pagamento
+    </h5>
+    @if (canRegister()) {
+      <button
+        pButton
+        type="button"
+        [label]="isCompleted() ? 'Registrar pagamento' : 'Registrar sinal'"
+        icon="pi pi-plus"
+        class="p-button-sm p-button-outlined"
+        (click)="openRegisterDialog()"
+      ></button>
+    }
+  </div>
+
+  <div class="payment-summary">
+    <app-payment-status-tag
+      [status]="current().paymentStatus"
+    ></app-payment-status-tag>
+    <dl>
+      <dt>Total da OS</dt>
+      <dd class="payment-total">{{ current().totalAmount | currency: "BRL" }}</dd>
+    </dl>
+    <dl>
+      <dt>Pago</dt>
+      <dd class="payment-paid">{{ current().paidAmount | currency: "BRL" }}</dd>
+    </dl>
+    <dl>
+      <dt>{{ current().hasPendingAddendum ? "Restante aprovado" : "Restante" }}</dt>
+      <dd class="payment-remaining">
+        {{ current().remainingAmount | currency: "BRL" }}
+      </dd>
+    </dl>
+  </div>
+
+  @if (loadFailed()) {
+    <p class="payment-error" role="alert">
+      Não foi possível carregar os pagamentos.
+    </p>
+  }
+
+  <p-table
+    [value]="payments()"
+    [loading]="loading()"
+    styleClass="p-datatable-sm"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Data</th>
+        <th>Forma</th>
+        <th>Valor</th>
+        <th>Registrado por</th>
+        <th>Situação</th>
+        <th>Ações</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-payment>
+      <tr [class.reversed-row]="payment.reversed">
+        <td>{{ payment.paidAt | date: "dd/MM/yyyy HH:mm" }}</td>
+        <td>{{ methodLabel(payment.method) }}</td>
+        <td class="font-bold">
+          <span class="payment-amount">{{ payment.amount | currency: "BRL" }}</span>
+        </td>
+        <td>{{ payment.userName }}</td>
+        <td>
+          @if (payment.reversed) {
+            <p-tag value="Estornado" severity="danger"></p-tag>
+            <small class="reversal-details">
+              Motivo: {{ payment.reversalReason }}
+              <br />
+              Estornado por {{ payment.reversedByUserName }} em
+              {{ payment.reversedAt | date: "dd/MM/yyyy HH:mm" }}
+            </small>
+          } @else {
+            <p-tag value="Válido" severity="success"></p-tag>
+          }
+        </td>
+        <td>
+          <div class="row-actions">
+          @if (payment.reversalRequestPending) {
+            <p-tag value="Estorno solicitado" severity="warning"></p-tag>
+          }
+          @if (!payment.reversed) {
+            <a pButton
+              [routerLink]="['/service-orders', order().id, 'payments', payment.id, 'receipt']"
+              icon="pi pi-print"
+              label="Imprimir recibo"
+              class="p-button-text p-button-sm"></a>
+            @if (canReverse() || canRequest()) {
+              <button
+                pButton
+                type="button"
+                icon="pi pi-undo"
+                class="p-button-text p-button-sm p-button-danger"
+                [attr.aria-label]="canRequest() ? 'Solicitar estorno' : 'Estornar pagamento'"
+                [label]="canRequest() ? 'Solicitar estorno' : 'Estornar'"
+                [disabled]="payment.reversalRequestPending"
+                (click)="openReverseDialog(payment)"
+              ></button>
+            }
+          }
+          @if (canDecide() && pendingRequest(payment); as request) {
+            <button pButton type="button" label="Aprovar estorno" class="p-button-text p-button-sm" [disabled]="reversing()" (click)="approve(request)"></button>
+            <button pButton type="button" label="Recusar" class="p-button-text p-button-sm p-button-danger" [disabled]="reversing()" (click)="openDenyDialog(request)"></button>
+          }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="text-center p-3">
+          <small class="text-muted">Nenhum pagamento registrado</small>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  @if (history().length) {
+    <h5 class="section-title mt-4">Histórico de solicitações de estorno</h5>
+    @for (request of history(); track request.id) {
+      <div class="mb-2">
+        <strong>{{ request.amount | currency: "BRL" }}</strong>
+        {{ request.requestedAt | date: "dd/MM/yyyy HH:mm" }} — {{ request.requestedBy.name }}
+        <p-tag [value]="request.status === 'PENDING' ? 'Pendente' : request.status === 'APPROVED' ? 'Aprovada' : 'Recusada'" [severity]="request.status === 'PENDING' ? 'warning' : request.status === 'APPROVED' ? 'success' : 'danger'"></p-tag>
+        <div>{{ request.reason }}</div>
+        @if (request.decidedBy) {
+          <small>{{ request.decidedBy.name }} — {{ request.decidedAt | date: "dd/MM/yyyy HH:mm" }} {{ request.denialReason }}</small>
+        }
+      </div>
+    }
+  }
+</section>
+
+<p-dialog
+  [header]="isCompleted() ? 'Registrar pagamento' : 'Registrar sinal'"
+  [visible]="showRegisterDialog()"
+  (visibleChange)="showRegisterDialog.set($event)"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }"
+  [modal]="true"
+>
+  <div class="dialog-body">
+  <form [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+    <div class="formgrid grid">
+      <app-form-field
+        label="Valor"
+        inputId="paymentAmount"
+        [required]="true"
+        colClass="col-12"
+        [errorMessage]="amountError()"
+      >
+        <p-inputNumber
+          inputId="paymentAmount"
+          formControlName="amount"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          [min]="0"
+          styleClass="w-full"
+        ></p-inputNumber>
+      </app-form-field>
+
+      <app-form-field
+        label="Forma de pagamento"
+        inputId="paymentMethod"
+        [required]="true"
+        colClass="col-12"
+        [errorMessage]="methodError()"
+      >
+        <p-dropdown
+          inputId="paymentMethod"
+          formControlName="method"
+          [options]="methodOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Selecione"
+          styleClass="w-full"
+        ></p-dropdown>
+      </app-form-field>
+
+      <app-form-field
+        label="Data do pagamento (opcional)"
+        inputId="paymentPaidAt"
+        colClass="col-12"
+      >
+        <input
+          pInputText
+          id="paymentPaidAt"
+          type="datetime-local"
+          formControlName="paidAt"
+          [max]="maxPaidAt"
+        />
+      </app-form-field>
+    </div>
+  </form>
+
+  </div>
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Cancelar"
+      class="p-button-text p-button-secondary"
+      [disabled]="saving()"
+      (click)="showRegisterDialog.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      label="Registrar"
+      icon="pi pi-check"
+      [loading]="saving()"
+      [disabled]="saving()"
+      (click)="register()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [header]="denial() ? 'Recusar estorno' : canRequest() ? 'Solicitar estorno' : 'Estornar pagamento'"
+  [visible]="showReverseDialog()"
+  (visibleChange)="showReverseDialog.set($event)"
+  [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }"
+  [modal]="true"
+>
+  <div class="dialog-body">
+  @if (paymentToReverse(); as payment) {
+    <p class="text-muted">
+      {{ canRequest() ? "Solicitar estorno do pagamento de" : "Estornar o pagamento de" }}
+      <strong>{{ payment.amount | currency: "BRL" }}</strong>
+      ({{ methodLabel(payment.method) }}).
+      @if (canReverse()) {
+        Ele deixa de contar como pago e continua na lista, marcado como estornado.
+      }
+    </p>
+  }
+  <form [formGroup]="reverseForm" (ngSubmit)="reverse()" novalidate>
+    <div class="formgrid grid">
+      <app-form-field
+        [label]="denial() ? 'Motivo da recusa (opcional)' : 'Motivo do estorno'"
+        inputId="reversalReason"
+        [required]="!denial()"
+        colClass="col-12"
+        [errorMessage]="reasonError()"
+      >
+        <textarea
+          pInputTextarea
+          id="reversalReason"
+          formControlName="reason"
+          rows="3"
+          [maxlength]="reasonMaxLength"
+          placeholder="Ex: valor digitado errado"
+        ></textarea>
+      </app-form-field>
+    </div>
+  </form>
+
+  </div>
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Voltar"
+      class="p-button-text p-button-secondary"
+      (click)="showReverseDialog.set(false)"
+    ></button>
+    <button
+      pButton
+      type="button"
+      [label]="denial() ? 'Recusar' : canRequest() ? 'Solicitar estorno' : 'Estornar pagamento'"
+      icon="pi pi-undo"
+      class="p-button-danger"
+      [loading]="reversing()"
+      (click)="reverse()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+}

@@ -1,0 +1,84 @@
+<div class="board" cdkDropListGroup aria-label="Quadro de ordens de serviço">
+  @for (column of columns(); track column.status) {
+    <section class="board-column" [attr.aria-label]="labels[column.status]"
+      [attr.data-board-status]="column.status">
+      <header class="column-header">
+        <div class="column-title">
+          <h2>{{ labels[column.status] }}</h2>
+          <span class="column-count" [attr.aria-label]="column.total + ' ordens de serviço'">{{ column.total }}</span>
+        </div>
+        <small class="text-muted">
+          {{ column.orders.length < column.total ? 'Total carregado' : 'Total' }}:
+          {{ totalAmount(column) | currency: "BRL" }}
+        </small>
+        @if (column.status === "COMPLETED") {
+          <div class="column-period">
+            @if (usesRecentCompletions(column.status)) {
+              <small>Últimos 30 dias</small>
+            }
+            <button type="button" pButton class="p-button-link p-button-sm" label="Ver todas"
+              (click)="viewAllCompleted.emit()"></button>
+          </div>
+        }
+      </header>
+      <div class="column-orders" cdkDropList [cdkDropListData]="column.status"
+        [cdkDropListEnterPredicate]="canEnter" [cdkDropListSortingDisabled]="true"
+        [attr.aria-busy]="column.loading" (cdkDropListDropped)="drop($event)">
+        @for (order of column.orders; track order.id) {
+          <article class="order-card" cdkDrag [cdkDragData]="order"
+            [cdkDragDisabled]="moving() || targets(order).length === 0"
+            [attr.aria-label]="'OS #' + order.id + ', ' + order.clientName"
+            (cdkDragEnded)="dragEnded($event)">
+            <div class="order-heading">
+              <a [routerLink]="['/service-orders', order.id]" class="order-link">
+                <strong>#{{ order.id }}</strong>
+                <span>{{ order.clientName }}</span>
+                <span class="vehicle-line"><span>{{ order.vehicleModel }}</span><span class="plate">{{ order.vehiclePlate }}</span></span>
+                @if (order.responsibleName) {
+                  <span class="text-muted">{{ order.responsibleName }}</span>
+                }
+                <span class="order-details">
+                  <strong>{{ order.totalAmount | currency: "BRL" }}</strong>
+                  <small>{{ order.createdAt | date: "dd/MM/yyyy" }}</small>
+                </span>
+                @if (order.hasPendingAddendum) {
+                  <p-tag value="Aditivo pendente" severity="warning"></p-tag>
+                }
+                @if (order.cancellationRequestPending) {
+                  <p-tag value="Cancelamento solicitado" severity="warning" icon="pi pi-exclamation-circle"
+                    [attr.title]="order.cancellationRequestReason"></p-tag>
+                }
+              </a>
+              @if (targets(order).length > 0) {
+                <span class="drag-handle" cdkDragHandle aria-hidden="true">
+                  <i class="pi pi-bars"></i>
+                </span>
+              }
+            </div>
+            @if (targets(order).length > 0) {
+              <select class="move-select" #destination [disabled]="moving()"
+                [attr.aria-label]="'Mover OS #' + order.id + ' para'"
+                (change)="keyboardMove(order, destination)">
+                <option value="">Mover para...</option>
+                @for (target of targets(order); track target) {
+                  <option [value]="target">{{ labels[target] }}</option>
+                }
+              </select>
+            }
+          </article>
+        } @empty {
+          @if (!column.loading && !column.failed) {
+            <p class="column-empty text-muted">Nenhuma OS</p>
+          }
+        }
+        @if (column.loading) {
+          <p class="column-empty text-muted" role="status">Carregando...</p>
+        } @else if (column.failed || column.orders.length < column.total) {
+          <button pButton type="button" class="p-button-outlined p-button-sm load-more"
+            [label]="column.failed ? 'Tentar novamente' : 'Carregar mais'"
+            (click)="loadMore(column)"></button>
+        }
+      </div>
+    </section>
+  }
+</div>

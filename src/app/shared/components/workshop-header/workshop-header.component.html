@@ -1,0 +1,17 @@
+<h1>{{ workshop().name || "SuaOficina" }}</h1>
+@if (document()) {
+  <p>{{ document()?.length === 14 ? "CPF" : "CNPJ" }}: {{ document() }}</p>
+}
+@if (workshop().address) {
+  <p>{{ workshop().address }}</p>
+}
+@if (location()) {
+  <p>{{ location() }}</p>
+}
+@if (workshop().phone) {
+  <p>Telefone: {{ workshop().phone }}</p>
+}
+@if (workshop().email) {
+  <p>{{ workshop().email }}</p>
+}
+

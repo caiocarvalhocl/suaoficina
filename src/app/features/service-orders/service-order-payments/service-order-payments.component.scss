@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.payment-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+
+  dl {
+    margin: 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    color: var(--text-color-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.reversed-row {
+  color: var(--text-color-secondary);
+
+  .payment-amount {
+    text-decoration: line-through;
+  }
+}
+
+.reversal-details {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-color-secondary);
+}
+
+.payment-error {
+  margin: 0 0 1rem;
+  color: var(--red-500);
+}

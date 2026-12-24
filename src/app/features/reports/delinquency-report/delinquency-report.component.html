@@ -1,0 +1,32 @@
+<div class="page-container wide">
+  <div class="page-header"><h1>Inadimplência</h1><div class="flex flex-wrap gap-2 no-print">
+    <app-export-button [request]="exportCsv" [disabled]="!report() || loading()"></app-export-button>
+    <button pButton label="Imprimir / PDF" icon="pi pi-print" class="p-button-outlined" [disabled]="!report() || loading()" (click)="printService.print()"></button>
+  </div></div>
+  <div class="card no-print">
+    <form [formGroup]="form" (ngSubmit)="apply()" class="filter-bar">
+      <div class="filter-field filter-field-search"><label for="delinquency-report-search">Busca</label><input id="delinquency-report-search" pInputText formControlName="search" placeholder="Cliente, telefone, placa ou OS"></div>
+      <div class="filter-field"><label for="delinquency-report-minDaysOverdue">Dias mínimos em atraso</label><input id="delinquency-report-minDaysOverdue" pInputText type="number" min="0" step="1" formControlName="minDaysOverdue"></div>
+      <button pButton type="submit" icon="pi pi-search" label="Aplicar" [disabled]="form.invalid"></button>
+    </form>
+  </div>
+  @if (loading()) { <p-skeleton height="8rem"></p-skeleton> }
+  @else if (error()) { <div class="card empty-state" role="alert"><p>{{ error() }}</p><button pButton label="Tentar novamente" (click)="reload()"></button></div> }
+  @else { @if (report(); as data) {
+    <div class="kpi-row"><div class="card kpi-card"><p class="kpi-label">Saldo total</p><strong class="kpi-value">{{ data.totalBalance | currency:'BRL' }}</strong></div>
+<div class="card kpi-card"><p class="kpi-label">Clientes</p><strong class="kpi-value">{{ data.clientCount }}</strong></div></div>
+    <div class="card">
+      <p-table [value]="data.content" [lazy]="true" [lazyLoadOnInit]="false" [paginator]="true" [first]="first()" [rows]="rows()" [totalRecords]="data.totalElements" (onLazyLoad)="load($event)" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header"><tr><th>OS</th><th>Cliente</th><th>Telefone</th><th>Placa</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Concluída em</th><th>Dias em aberto</th><th class="no-print">Ações</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+          <td><a [routerLink]="['/service-orders', row.orderId]">#{{ row.orderId }}</a></td>
+          <td>{{ row.clientName }}</td><td>{{ row.clientPhone || '—' }}</td><td>{{ row.vehiclePlate }}</td>
+          <td>{{ row.totalAmount | currency:'BRL' }}</td><td>{{ row.paidAmount | currency:'BRL' }}</td><td>{{ row.balance | currency:'BRL' }}</td>
+          <td>{{ row.completedAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ row.daysSinceCompletion }}</td>
+          <td class="no-print">@if (whatsapp(row); as link) { <a pButton [href]="link" target="_blank" rel="noopener noreferrer" icon="pi pi-whatsapp" label="Cobrar no WhatsApp" class="p-button-sm p-button-outlined white-space-nowrap"></a> }</td>
+        </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="10" class="text-center">Nenhuma ordem com saldo devedor encontrada.</td></tr></ng-template>
+      </p-table>
+    </div>
+  } }
+</div>

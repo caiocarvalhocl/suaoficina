@@ -1,0 +1,217 @@
+<div class="page-container wide">
+  <div class="page-header has-photo photo-products">
+    <div>
+      <h1>Produtos</h1>
+      <p class="text-muted">Gerencie os produtos e estoque</p>
+    </div>
+    <div class="header-actions"><app-export-button [request]="exportCsv"></app-export-button>
+      @if (lowStockCount() > 0) {
+        <div class="low-stock-alert">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>{{ lowStockCount() | number }} produto(s) com estoque baixo</span>
+        </div>
+      }
+      @if (permissions.can().editCatalog) {
+        <a routerLink="/products/new" pButton icon="pi pi-plus" class="btn-new">
+          <span class="btn-text">Novo Produto</span>
+        </a>
+      }
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter
+        placeholder="Buscar por nome ou código de barras..."
+        secondaryLabel="Situação do estoque"
+        [secondaryOptions]="stockSituationOptions"
+        [searchValue]="filters().search ?? ''"
+        [statusValue]="filters().active"
+        [secondaryValue]="filters().stockSituation"
+        (filterChange)="onFilter($event)"
+        [advancedCount]="advancedFilterCount()"
+        (clearAll)="clearFilters(true)"
+      >
+        <ng-template #situationFilters>
+          <div class="filter-field">
+            <label for="category-filter">Categoria</label>
+            <p-dropdown
+              inputId="category-filter"
+              [options]="categoryOptions()"
+              [ngModel]="filters().categoryId"
+              (ngModelChange)="onCategoryChange($event)"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Todas as categorias"
+              styleClass="w-full"
+            ></p-dropdown>
+          </div>
+          <div class="filter-field">
+            <label for="movement-type-filter">Tipo de movimentação</label>
+            <p-dropdown
+              inputId="movement-type-filter"
+              [options]="movementTypeOptions"
+              [ngModel]="filters().movementType"
+              (ngModelChange)="onMovementTypeChange($event)"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Todos os tipos"
+              styleClass="w-full"
+            ></p-dropdown>
+          </div>
+        </ng-template>
+        <ng-template #dateFilters>
+          <div>
+            <app-period-filter
+              label="Período da movimentação"
+              inputId="movement-period"
+              [from]="filters().movementFrom"
+              [to]="filters().movementTo"
+              (periodChange)="onMovementPeriodChange($event)"
+            ></app-period-filter>
+            <p class="filter-hint">
+              O tipo e o período se referem à mesma movimentação: o produto aparece se tiver uma
+              movimentação do tipo escolhido dentro do período.
+            </p>
+          </div>
+        </ng-template>
+      </app-table-filter>
+    </div>
+
+    <app-active-filters
+      [chips]="chips()"
+      (remove)="removeChip($event)"
+      (clearAll)="clearFilters()"
+    ></app-active-filters>
+
+    <p-table
+      [value]="products()"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="state().size"
+      [first]="first()"
+      [totalRecords]="totalRecords()"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [sortField]="state().sort.field"
+      [sortOrder]="sortOrder()"
+      (onLazyLoad)="onTableLazyLoad($event)"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} produtos"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="name">
+            Produto <p-sortIcon field="name"></p-sortIcon>
+          </th>
+          <th pSortableColumn="category.name">
+            Categoria <p-sortIcon field="category.name"></p-sortIcon>
+          </th>
+          @if (permissions.can().viewProductCost) {
+            <th>Preço Custo</th>
+          }
+          <th pSortableColumn="salePrice">
+            Preço Venda <p-sortIcon field="salePrice"></p-sortIcon>
+          </th>
+          <th pSortableColumn="stockQuantity">
+            Estoque <p-sortIcon field="stockQuantity"></p-sortIcon>
+          </th>
+          <th pSortableColumn="active">
+            Status <p-sortIcon field="active"></p-sortIcon>
+          </th>
+          <th style="width: 176px">Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-product>
+        <tr
+          [class.inactive-row]="!product.active"
+          [class.low-stock-row]="product.lowStock && product.active"
+        >
+          <td>
+            <div class="product-info">
+              <span class="font-bold">{{ product.name }}</span>
+              @if (product.ncm || product.cest || (product.origin !== null && product.origin !== undefined) || product.cfop || product.icmsCode || product.pisCst || product.cofinsCst || product.commercialUnit) {
+                <details class="mt-2">
+                  <summary class="cursor-pointer text-sm">Dados fiscais</summary>
+                  <dl class="text-sm m-0 mt-2">
+                    <dt>NCM</dt><dd class="ml-0 mb-2">{{ product.ncm || '-' }}</dd>
+                    <dt>CEST</dt><dd class="ml-0 mb-2">{{ product.cest || '-' }}</dd>
+                    <dt>Origem</dt><dd class="ml-0 mb-2">{{ product.origin ?? '-' }}</dd>
+                    <dt>CFOP</dt><dd class="ml-0 mb-2">{{ product.cfop || '-' }}</dd>
+                    <dt>CST/CSOSN do ICMS</dt><dd class="ml-0 mb-2">{{ product.icmsCode || '-' }}</dd>
+                    <dt>CST do PIS</dt><dd class="ml-0 mb-2">{{ product.pisCst || '-' }}</dd>
+                    <dt>CST da COFINS</dt><dd class="ml-0 mb-2">{{ product.cofinsCst || '-' }}</dd>
+                    <dt>Unidade comercial</dt><dd class="ml-0">{{ product.commercialUnit || '-' }}</dd>
+                  </dl>
+                </details>
+              }
+              @if (product.barcode) {
+                <small class="text-muted">{{ product.barcode }}</small>
+              }
+            </div>
+          </td>
+          <td>{{ product.categoryName || "-" }}</td>
+          @if (permissions.can().viewProductCost) {
+            <td>{{ product.costPrice | currency: "BRL" }}</td>
+          }
+          <td class="font-bold">{{ product.salePrice | currency: "BRL" }}</td>
+          <td>
+            <div class="stock-info">
+              <p-tag
+                [value]="(product.stockQuantity | number) + ' ' + product.unit"
+                [severity]="getStockSeverity(product)"
+              ></p-tag>
+              @if (product.lowStock) {
+                <i
+                  class="pi pi-exclamation-triangle text-warning"
+                  pTooltip="Estoque baixo"
+                  tooltipPosition="top"
+                ></i>
+              }
+            </div>
+          </td>
+          <td>
+            <p-tag
+              [value]="product.active ? 'Ativo' : 'Inativo'"
+              [severity]="product.active ? 'success' : 'danger'"
+            ></p-tag>
+          </td>
+          <td>
+            <app-table-actions
+              [editRoute]="permissions.can().editCatalog ? '/products' : ''"
+              [showAction]="permissions.can().editCatalog"
+              [id]="product.id"
+              [isActive]="product.active"
+              [showDelete]="permissions.can().editCatalog"
+              (delete)="confirmDelete(product)"
+              (action)="confirmToggleStatus(product)"
+            >
+              <a
+                [routerLink]="['/products', product.id, 'stock']"
+                pButton
+                icon="pi pi-box"
+                class="p-button-text p-button-sm btn-stock"
+                [pTooltip]="stockLinkLabel"
+                [attr.aria-label]="stockLinkLabel"
+                tooltipPosition="top"
+                tooltipStyleClass="tooltip-text"
+              ></a>
+            </app-table-actions>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="permissions.can().viewProductCost ? 7 : 6" class="text-center">
+            <div class="empty-state">
+              <i class="pi pi-box"></i>
+              <p>Nenhum produto encontrado</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+<p-confirmDialog></p-confirmDialog>
+<p-toast></p-toast>

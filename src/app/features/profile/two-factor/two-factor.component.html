@@ -1,0 +1,54 @@
+<div class="card">
+  <h5 class="section-title"><i class="pi pi-shield"></i> Verificação em duas etapas</h5>
+  <div class="flex align-items-center justify-content-between gap-3">
+    <span>{{ enabled ? 'Ativa' : 'Inativa' }}</span>
+    <button pButton type="button" [label]="enabled ? 'Desativar' : 'Ativar'" [loading]="busy()" (click)="open()"></button>
+  </div>
+</div>
+<p-dialog header="Verificação em duas etapas" [visible]="step() !== null" [modal]="true"
+  [closable]="false" [closeOnEscape]="false" [dismissableMask]="false" [style]="{ width: 'min(480px, calc(100vw - 2rem))' }">
+  <div class="dialog-body">
+    @if (step() === "setup") {
+      <p>Escaneie o QR code com seu aplicativo autenticador ou informe a chave manualmente.</p>
+      <img [src]="qr()" alt="QR code do autenticador" width="200" height="200" class="align-self-center" />
+      <code class="text-center">{{ secret() }}</code>
+      <button pButton type="button" label="Copiar chave" (click)="copy(secret())"></button>
+      <button pButton type="button" label="Continuar" (click)="step.set('verify')"></button>
+    }
+    @if (step() === "verify" || step() === "disable") {
+      <form (ngSubmit)="submit()" class="dialog-body">
+        @if (step() === "disable") {
+          <div class="field mb-0">
+          <label for="two-factor-password">Senha atual</label>
+          <input pInputText id="two-factor-password" type="password" autocomplete="current-password" [formControl]="password" />
+        </div>
+        }
+        <div class="field mb-0">
+          <label for="profile-two-factor-code">{{ step() === "disable" ? 'Código do autenticador ou de recuperação' : 'Código de 6 dígitos' }}</label>
+        <input pInputText id="profile-two-factor-code" autocomplete="one-time-code" [formControl]="code" [maxlength]="step() === 'disable' ? 11 : 6" />
+        </div>
+        @if (isDemo) {
+          <small>Modo demonstração: use 123456</small>
+        }
+        <button pButton type="submit" [label]="step() === 'disable' ? 'Desativar' : 'Confirmar'" [loading]="busy()" [disabled]="!validCode() || (step() === 'disable' && password.invalid)"></button>
+      </form>
+    }
+    @if (step() === "recovery") {
+      <p>Guarde estes códigos em um local seguro. Cada código pode ser usado uma única vez e eles não serão exibidos novamente.</p>
+      <div class="grid">
+        @for (item of recoveryCodes(); track item) {
+          <code class="col-6 text-center">{{ item }}</code>
+        }
+      </div>
+      <div class="flex gap-2">
+        <button pButton type="button" label="Copiar" (click)="copy(recoveryCodes().join('\n'))"></button>
+        <button pButton type="button" label="Baixar .txt" (click)="download()"></button>
+      </div>
+      <label class="flex align-items-center gap-2"><input type="checkbox" [formControl]="saved" /> Guardei os códigos</label>
+    }
+    @if (error()) {
+      <small role="alert" class="p-error">{{ error() }}</small>
+    }
+    <button pButton type="button" class="p-button-text" [label]="step() === 'recovery' ? 'Fechar' : 'Cancelar'" [disabled]="busy() || (step() === 'recovery' && !saved.value)" (click)="close()"></button>
+  </div>
+</p-dialog>

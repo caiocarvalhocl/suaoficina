@@ -1,0 +1,23 @@
+.card {
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  ul {
+    margin: 0.75rem 0 1rem;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

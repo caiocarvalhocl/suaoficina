@@ -1,0 +1,158 @@
+@use "../../../../styles/variables" as *;
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+}
+
+.login-header {
+  margin-bottom: 16px;
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 0.25rem;
+  }
+
+  p {
+    color: var(--text-secondary);
+    margin: 0;
+    font-size: 0.925rem;
+  }
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  .form-group {
+    margin-bottom: 0;
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: var(--text-color);
+      font-size: 0.875rem;
+    }
+
+    .field-error {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--red-500);
+      font-size: 0.8rem;
+    }
+  }
+
+  .btn-login {
+    background: linear-gradient(
+      135deg,
+      $primary-600 0%,
+      $primary-700 100%
+    ) !important;
+    border: none !important;
+    height: 40px;
+    font-size: 1rem;
+    font-weight: 600;
+    box-shadow: 0 6px 16px rgba($primary-700, 0.28);
+
+    &:hover {
+      background: linear-gradient(
+        135deg,
+        $primary-700 0%,
+        $primary-800 100%
+      ) !important;
+    }
+  }
+}
+
+.login-footer {
+  margin-top: 1.5rem;
+  text-align: center;
+
+  small {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+}
+:host ::ng-deep {
+  .p-inputtext {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+
+    &:focus {
+      border-color: $primary-600;
+      box-shadow: 0 0 0 3px rgba($primary-600, 0.15);
+    }
+  }
+
+  .p-password {
+    width: 100%;
+
+    input {
+      width: 100%;
+
+      &:focus {
+        border-color: $primary-600;
+        box-shadow: 0 0 0 3px rgba($primary-600, 0.15);
+      }
+    }
+  }
+
+  .p-button {
+    justify-content: center;
+  }
+
+  .p-input-icon-left {
+    display: block;
+    position: relative;
+
+    .p-inputtext {
+      padding-left: 2.5rem;
+    }
+
+    > i {
+      color: var(--text-muted);
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      left: 0.85rem;
+      margin-top: 0;
+      z-index: 1;
+    }
+  }
+
+  .btn-login .p-button-icon {
+    margin-right: 0.5rem;
+  }
+}
+.demo-hint {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--notice-border);
+  border-radius: 8px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+}
+
+.demo-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.forgot-link { display: block; text-align: right; margin-bottom: 0; }
+
+.password-input { display: flex; gap: 4px; align-items: center; }
+.password-input input { min-width: 0; padding-left: 12px; }
+.password-input button { min-width: 40px; min-height: 40px; }

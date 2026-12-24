@@ -1,0 +1,133 @@
+<div class="page-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Histórico do Veículo</h1>
+      @if (vehicle(); as current) {
+        <p class="vehicle-summary">
+          <span class="plate">{{ current.licensePlate }}</span>
+          <span>{{ current.brand }} {{ current.model }}</span>
+          @if (current.clientName) {
+            <span class="text-muted">· {{ current.clientName }}</span>
+          }
+        </p>
+      }
+    </div>
+    <a
+      routerLink="/vehicles"
+      pButton
+      label="Voltar"
+      icon="pi pi-arrow-left"
+      class="p-button-outlined p-button-secondary p-button-sm"
+    ></a>
+  </div>
+
+  <div class="card">
+    @if (failed()) {
+      <div class="empty-state" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <p>Não foi possível carregar o histórico do veículo</p>
+        <button
+          pButton
+          type="button"
+          label="Tentar novamente"
+          icon="pi pi-refresh"
+          class="p-button-outlined p-button-sm"
+          (click)="retry()"
+        ></button>
+      </div>
+    } @else {
+      <p-table
+        [value]="orders()"
+        [loading]="loading()"
+        [paginator]="true"
+        [rows]="pageSize"
+        [first]="first()"
+        [totalRecords]="totalRecords()"
+        [lazy]="true"
+        [lazyLoadOnInit]="false"
+        (onLazyLoad)="onPage($event)"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} ordens de serviço"
+        styleClass="p-datatable-sm"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Data</th>
+            <th>OS</th>
+            <th>Status</th>
+            <th>Quilometragem</th>
+            <th>Itens</th>
+            <th>Total</th>
+            <th style="width: 80px">Ações</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-order>
+          <tr>
+            <td>{{ order.createdAt | date: "dd/MM/yyyy HH:mm" }}</td>
+            <td>
+              <a
+                class="font-bold order-link"
+                [routerLink]="['/service-orders', order.id]"
+                >#{{ order.id }}</a
+              >
+            </td>
+            <td class="td-status">
+              <app-service-order-status-tag
+                [status]="order.status"
+              ></app-service-order-status-tag>
+            </td>
+            <td>
+              @if (order.entryMileage !== null && order.entryMileage !== undefined) {
+                {{ order.entryMileage | number: "1.0-0" }} km
+              } @else {
+                -
+              }
+            </td>
+            <td>
+              @if (order.items?.length) {
+                <ul class="items-list" [attr.title]="allItemsDescription(order)">
+                  @for (item of visibleItems(order); track $index) {
+                    <li>{{ item.quantity | number }}x {{ item.description }}</li>
+                  }
+                  @if (hiddenItemsCount(order) > 0) {
+                    <li class="text-muted">
+                      + {{ hiddenItemsCount(order) }} item(ns)
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="text-muted">Sem itens</span>
+              }
+            </td>
+            <td class="font-bold">{{ order.totalAmount | currency: "BRL" }}</td>
+            <td>
+              <a
+                [routerLink]="['/service-orders', order.id]"
+                pButton
+                icon="pi pi-external-link"
+                class="p-button-text p-button-sm"
+                pTooltip="Abrir OS"
+                [attr.aria-label]="'Abrir OS #' + order.id"
+                tooltipPosition="top"
+                tooltipStyleClass="tooltip-text"
+              ></a>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7" class="text-center">
+              <div class="empty-state">
+                <i class="pi pi-file-edit"></i>
+                <p>Nenhuma ordem de serviço registrada para este veículo</p>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </div>
+</div>
+<p-toast></p-toast>

@@ -1,0 +1,37 @@
+<div class="filter-field">
+  <label [for]="inputId">{{ label }}</label>
+  <p-calendar
+    #calendar
+    [inputId]="inputId"
+    [ngModel]="dates"
+    (ngModelChange)="onRangeChange($event)"
+    (onBlur)="restoreInvalidText(calendar)"
+    selectionMode="range"
+    dateFormat="dd/mm/yy"
+    placeholder="dd/mm/aaaa - dd/mm/aaaa"
+    appendTo="body"
+    styleClass="w-full"
+    [showIcon]="true"
+    [showClear]="true"
+    [showButtonBar]="true"
+    [keepInvalid]="true"
+  ></p-calendar>
+
+  <div class="period-presets" role="group" [attr.aria-label]="'Atalhos de período: ' + label">
+    @for (preset of presets; track preset.id) {
+      <button
+        pButton
+        type="button"
+        class="p-button-sm p-button-rounded"
+        [class.p-button-outlined]="activePreset() !== preset.id"
+        [attr.aria-pressed]="activePreset() === preset.id"
+        [label]="preset.label"
+        (click)="selectPreset(preset.id)"
+      ></button>
+    }
+  </div>
+
+  @if (inverted()) {
+    <small class="field-error" role="alert">{{ errorMessage }}</small>
+  }
+</div>

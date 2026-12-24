@@ -1,0 +1,47 @@
+<div class="page-container wide">
+  <div class="page-header"><div class="header-content"><h1>Notas fiscais</h1><p class="text-muted">Simulação: nenhuma nota é enviada à SEFAZ e não tem valor fiscal.</p></div><app-export-button [request]="exportCsv"></app-export-button></div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter [showStatus]="false" [showSearch]="false" [advancedCount]="chips().length" (clearAll)="listState.clear()">
+        <ng-template #situationFilters>
+          <div class="filter-field">
+            <label for="fiscal-type">Tipo</label>
+            <p-dropdown inputId="fiscal-type" [options]="typeOptions" optionLabel="label" optionValue="value" [ngModel]="filters().type" (ngModelChange)="listState.patch({ type: $event })"></p-dropdown>
+            </div>
+          <div class="filter-field">
+            <label for="fiscal-status">Status</label>
+            <p-dropdown inputId="fiscal-status" [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="filters().status" (ngModelChange)="listState.patch({ status: $event })"></p-dropdown>
+          </div>
+        </ng-template>
+        <ng-template #dateFilters>
+          <app-period-filter label="Emissão" inputId="fiscal-period" [from]="filters().from" [to]="filters().to" (periodChange)="selectPeriod($event)"></app-period-filter>
+        </ng-template>
+      </app-table-filter>
+    </div>
+    <app-active-filters [chips]="chips()" (remove)="removeChip($event)" (clearAll)="listState.clear()"></app-active-filters>
+    @if (error()) { <p role="alert" class="p-error">Não foi possível carregar as notas fiscais.</p> }
+    @if (downloadError()) { <p role="alert" class="p-error">Não foi possível baixar o XML.</p> }
+    <p-table [value]="rows()" [loading]="loading()" [paginator]="true" [rows]="state().size" [first]="first()" [totalRecords]="total()" [lazy]="true" [lazyLoadOnInit]="false" [sortField]="state().sort.field" [sortOrder]="sortOrder()" (onLazyLoad)="onLazyLoad($event)" [showCurrentPageReport]="true" currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} notas" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header"><tr>
+        <th pSortableColumn="number">Número/Série <p-sortIcon field="number"></p-sortIcon></th><th>Tipo</th><th>Origem</th><th>Cliente</th>
+        <th pSortableColumn="status">Status <p-sortIcon field="status"></p-sortIcon></th>
+        <th pSortableColumn="issuedAt">Emissão <p-sortIcon field="issuedAt"></p-sortIcon></th>
+        <th pSortableColumn="total">Total <p-sortIcon field="total"></p-sortIcon></th><th>Ações</th>
+      </tr></ng-template>
+      <ng-template pTemplate="body" let-row><tr>
+        <td>{{ row.number }}/{{ row.series }}</td><td>{{ typeLabel(row) }}</td>
+        <td>@if (row.saleId) {
+          <a class="no-underline" [routerLink]="['/sales', row.saleId]">Venda #{{ row.saleId }}</a>
+        } @else if (row.orderId) {
+          <a class="no-underline" [routerLink]="['/service-orders', row.orderId]">OS #{{ row.orderNumber ?? row.orderId }}</a>
+        }</td>
+        <td>{{ row.clientName }}</td><td><p-tag [value]="statusLabel(row)" [severity]="row.status === 'AUTHORIZED_SIMULATED' ? 'success' : 'danger'"></p-tag></td>
+        <td>{{ row.issuedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ row.total | currency:'BRL' }}</td>
+        <td><button pButton type="button" label="Baixar XML" icon="pi pi-download" class="p-button-text" (click)="download(row)"></button></td>
+      </tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="8" class="text-center"><div class="empty-state"><i class="pi pi-file"></i><p>{{ error() ? 'Falha ao carregar notas fiscais' : 'Nenhuma nota fiscal encontrada' }}</p></div></td></tr></ng-template>
+    </p-table>
+  </div>
+</div>
+

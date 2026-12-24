@@ -1,0 +1,10 @@
+.summary-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 16px; }
+.mechanic-table { overflow-x: auto; }
+.mechanic-table table { width: 100%; border-collapse: collapse; }
+.mechanic-table th, .mechanic-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--surface-border); }
+.mechanic-table .bar { margin-top: 4px; }
+
+@media print {
+  .mechanic-table { overflow: visible; }
+  .mechanic-table thead { display: table-header-group; }
+}

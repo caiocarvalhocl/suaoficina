@@ -1,0 +1,155 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <div>
+      <h1>Usuários</h1>
+      <p class="text-muted">Gerencie os usuários do sistema</p>
+    </div>
+    <div class="header-actions">
+      @if (permissions.can().manageUsers) { <app-export-button [request]="exportCsv"></app-export-button> }
+      <a routerLink="/users/new" pButton icon="pi pi-plus" class="btn-new">
+        <span class="btn-text">Cadastrar Usuário</span>
+      </a>
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter
+        placeholder="Buscar por nome ou email..."
+        secondaryLabel="Perfil"
+        [secondaryOptions]="roleOptions"
+        [searchValue]="filters().search ?? ''"
+        [statusValue]="filters().active"
+        [secondaryValue]="filters().role"
+        (filterChange)="onFilter($event)"
+        [advancedCount]="advancedFilterCount()"
+        (clearAll)="clearFilters(true)"
+      >
+        <ng-template #dateFilters>
+          <app-period-filter
+            label="Data de cadastro"
+            inputId="created-period"
+            [from]="filters().createdFrom"
+            [to]="filters().createdTo"
+            (periodChange)="onCreatedPeriodChange($event)"
+          ></app-period-filter>
+        </ng-template>
+      </app-table-filter>
+    </div>
+
+    <app-active-filters
+      [chips]="chips()"
+      (remove)="removeChip($event)"
+      (clearAll)="clearFilters()"
+    ></app-active-filters>
+
+    <p-table
+      [value]="users()"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="state().size"
+      [first]="first()"
+      [totalRecords]="totalRecords()"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [sortField]="state().sort.field"
+      [sortOrder]="sortOrder()"
+      (onLazyLoad)="onTableLazyLoad($event)"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} usuários"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template pTemplate="header"
+        ><tr>
+          <th pSortableColumn="name">
+            Nome <p-sortIcon field="name"></p-sortIcon>
+          </th>
+          <th pSortableColumn="email">
+            Email <p-sortIcon field="email"></p-sortIcon>
+          </th>
+          <th pSortableColumn="role">
+            Perfil <p-sortIcon field="role"></p-sortIcon>
+          </th>
+          <th pSortableColumn="active">
+            Status <p-sortIcon field="active"></p-sortIcon>
+          </th>
+          <th pSortableColumn="createdAt">
+            Cadastro <p-sortIcon field="createdAt"></p-sortIcon>
+          </th>
+          <th>2FA</th>
+          <th style="width: 176px">Ações</th>
+        </tr></ng-template
+      >
+      <ng-template pTemplate="body" let-user>
+        <tr>
+          <td>
+            <span class="font-bold">{{ user.name }}</span>
+          </td>
+          <td>{{ user.email }}</td>
+          <td><div class="flex flex-wrap gap-1">
+            <p-tag
+              [value]="getRoleLabel(user.role)"
+              [severity]="getRoleSeverity(user.role)"
+            ></p-tag>
+            @if (user.role === "OPERADOR" && user.canReversePayments) {
+              <p-tag value="Estorna direto" severity="info"></p-tag>
+            }
+          </div></td>
+          <td>
+            <p-tag
+              [value]="user.active ? 'Ativo' : 'Inativo'"
+              [severity]="user.active ? 'success' : 'danger'"
+            ></p-tag>
+          </td>
+          <td>{{ user.createdAt | date: "dd/MM/yyyy" }}</td>
+          <td>
+            @if (user.twoFactorEnabled) {
+              <p-tag value="Ativa" severity="success"></p-tag>
+            }
+          </td>
+          <td>
+            <app-table-actions
+              editRoute="/users"
+              [id]="user.id"
+              [isActive]="user.active"
+              [showDelete]="permissions.can().manageUsers"
+              [deleteDisabled]="isOwnUser(user)"
+              (delete)="confirmDelete(user)"
+              (action)="confirmToggleStatus(user)"
+            >
+              @if (canResetTwoFactor(user)) {
+                <button pButton type="button" class="resend p-button-text p-button-sm action-btn btn-secondary" icon="pi pi-shield"
+                  pTooltip="Redefinir 2FA" aria-label="Redefinir 2FA" (click)="confirmResetTwoFactor(user)">
+                  <span class="resend-label">Redefinir 2FA</span>
+                </button>
+              }
+              <button
+                pButton
+                type="button"
+                class="resend p-button-text p-button-sm action-btn btn-secondary"
+                icon="pi pi-envelope"
+                [disabled]="!canResend(user)"
+                [pTooltip]="'Reenviar senha temporária para ' + user.name"
+                [attr.aria-label]="'Reenviar senha temporária para ' + user.name"
+                (click)="confirmResend(user)"
+              >
+                <span class="resend-label">Reenviar senha temporária</span>
+              </button>
+            </app-table-actions>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"
+        ><tr>
+          <td colspan="7" class="text-center">
+            <div class="empty-state">
+              <i class="pi pi-users"></i>
+              <p>Nenhum usuário encontrado</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+<p-confirmDialog></p-confirmDialog>
+<p-toast></p-toast>

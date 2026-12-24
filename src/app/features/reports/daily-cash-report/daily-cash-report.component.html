@@ -1,0 +1,46 @@
+<div class="page-container wide">
+  <div class="page-header"><h1>Caixa do dia</h1><div class="flex flex-wrap gap-2 no-print">
+    <app-export-button [request]="exportCsv" [disabled]="!report() || loading()"></app-export-button>
+    <button pButton label="Imprimir / PDF" icon="pi pi-print" class="p-button-outlined" [disabled]="!report() || loading()" (click)="printService.print()"></button>
+  </div></div>
+  <div class="card no-print">
+    <form [formGroup]="form" (ngSubmit)="apply()" class="filter-bar">
+      <div class="filter-field"><label for="daily-cash-report-date">Data</label><input id="daily-cash-report-date" pInputText type="date" formControlName="date" [max]="today"></div>
+      <button pButton type="submit" icon="pi pi-search" label="Aplicar" [disabled]="form.invalid"></button>
+    </form>
+  </div>
+  @if (loading()) { <p-skeleton height="8rem"></p-skeleton> }
+  @else if (error()) { <div class="card empty-state" role="alert"><p>{{ error() }}</p><button pButton label="Tentar novamente" (click)="reload()"></button></div> }
+  @else { @if (report(); as data) {
+    <h2>{{ data.date | date:'dd/MM/yyyy' }}</h2>
+    @if (data.totalReceived === 0 && data.reversedTotal === 0 && (data.payablesPaidTotal ?? 0) === 0) {
+      <p role="status">Nenhum movimento nesta data.</p>
+    }
+    <div class="kpi-row"><div class="card kpi-card"><p class="kpi-label">Entradas</p><strong class="kpi-value">{{ data.totalReceived | currency:'BRL' }}</strong></div>
+<div class="card kpi-card"><p class="kpi-label">Estornos</p><strong class="kpi-value">{{ data.reversedTotal | currency:'BRL' }}</strong></div>
+<div class="card kpi-card"><p class="kpi-label">Líquido recebido</p><strong class="kpi-value">{{ data.netReceived | currency:'BRL' }}</strong></div>
+@if (data.payablesPaidTotal !== null && data.payablesPaidTotal !== undefined) {
+<div class="card kpi-card"><p class="kpi-label">Contas pagas</p><strong class="kpi-value">{{ data.payablesPaidTotal | currency:'BRL' }}</strong></div>
+}
+@if (data.balance !== null && data.balance !== undefined) {
+<div class="card kpi-card"><p class="kpi-label">Saldo</p><strong class="kpi-value">{{ data.balance | currency:'BRL' }}</strong></div>
+}
+
+    @if (data.salesTotal !== undefined) {
+      <div class="card kpi-card kpi-card-sales"><p class="kpi-label">Vendas de balcão</p><strong class="kpi-value">{{ data.salesTotal | currency:'BRL' }}</strong></div>
+    }
+    </div>
+    <div class="card"><h2>Entradas por forma de pagamento</h2><p-table [value]="data.byMethod" styleClass="p-datatable-sm">
+  <ng-template pTemplate="header"><tr><th>Forma de pagamento</th><th>Quantidade</th><th>Total</th></tr></ng-template>
+  <ng-template pTemplate="body" let-row><tr><td>{{ methodLabel(row.method) }}</td><td>{{ row.count }}</td><td>{{ row.total | currency:'BRL' }}</td></tr></ng-template>
+  <ng-template pTemplate="emptymessage"><tr><td colspan="3">Nenhum movimento.</td></tr></ng-template>
+</p-table></div>
+@if (data.payablesPaidTotal !== null && data.payablesPaidTotal !== undefined) {
+    <div class="card"><h2>Saídas por forma de pagamento</h2><p-table [value]="data.payablesByMethod ?? []" styleClass="p-datatable-sm">
+  <ng-template pTemplate="header"><tr><th>Forma de pagamento</th><th>Quantidade</th><th>Total</th></tr></ng-template>
+  <ng-template pTemplate="body" let-row><tr><td>{{ methodLabel(row.method) }}</td><td>{{ row.count }}</td><td>{{ row.total | currency:'BRL' }}</td></tr></ng-template>
+  <ng-template pTemplate="emptymessage"><tr><td colspan="3">Nenhum movimento.</td></tr></ng-template>
+</p-table></div>
+}
+  } }
+</div>

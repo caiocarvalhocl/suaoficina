@@ -1,0 +1,63 @@
+<section class="card form-card">
+  <h5 class="section-title">Notas fiscais (simulação)</h5>
+  <p class="order-notice" role="note">Simulação: nenhuma nota é enviada à SEFAZ e não tem valor fiscal.</p>
+  <div class="flex flex-wrap gap-2 mb-3">
+    <span [pTooltip]="disabledReason('NFE')"><button pButton type="button" label="Emitir NF-e (peças)" [disabled]="loading() || failed() || saving() || !!disabledReason('NFE')" (click)="emit('NFE')"></button></span>
+    <span [pTooltip]="disabledReason('NFSE')"><button pButton type="button" label="Emitir NFS-e (serviços)" [disabled]="loading() || failed() || saving() || !!disabledReason('NFSE')" (click)="emit('NFSE')"></button></span>
+  </div>
+  @if (loading()) { <p>Carregando notas fiscais...</p> }
+  @if (failed()) {
+    <p class="p-error" role="alert">Não foi possível carregar as notas fiscais.</p>
+    <button pButton type="button" label="Tentar novamente" (click)="load()"></button>
+  }
+  @for (doc of documents(); track doc.id) {
+    <article class="border-1 surface-border border-round p-3 mb-3">
+      <div class="flex flex-wrap align-items-center gap-3">
+        <strong>{{ types[doc.type] }} {{ doc.number }}/{{ doc.series }}</strong>
+        <p-tag [value]="statuses[doc.status]" [severity]="doc.status === 'AUTHORIZED_SIMULATED' ? 'success' : 'danger'"></p-tag>
+        <span>{{ doc.issuedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        <strong>{{ doc.total | currency:'BRL' }}</strong>
+      </div>
+      @if (doc.accessKey; as key) {
+        <p class="wrap-anywhere">Chave de acesso: {{ key }} <button pButton type="button" icon="pi pi-copy" aria-label="Copiar chave de acesso" class="p-button-text" (click)="copy(key)"></button></p>
+      }
+      <div class="flex flex-wrap gap-2 mt-2">
+        <button pButton type="button" label="Baixar XML" class="p-button-outlined" (click)="download(doc)"></button>
+        @if (doc.type === 'NFE') {
+          <button pButton type="button" label="Baixar lote (enviNFe)" class="p-button-outlined" (click)="download(doc, 'batch')"></button>
+          <button pButton type="button" label="Validar na SEFAZ RS" class="p-button-outlined" (click)="copyXml(doc, true)"></button>
+        }
+        <button pButton type="button" label="Copiar XML" class="p-button-outlined" (click)="copyXml(doc)"></button>
+        <a pButton label="Visualizar" [routerLink]="['/service-orders', order().id, 'fiscal-documents', doc.id, 'preview']"></a>
+        @if (doc.status === 'AUTHORIZED_SIMULATED') {
+          <button pButton type="button" label="Cancelar" class="p-button-danger p-button-outlined" [disabled]="saving()" (click)="openCancel(doc)"></button>
+        }
+      </div>
+    </article>
+  } @empty {
+    @if (!loading() && !failed()) { <p>Nenhuma nota fiscal emitida.</p> }
+  }
+</section>
+<p-dialog header="Dados fiscais incompletos" [visible]="missing().length > 0" (visibleChange)="!$event && missing.set([])" [modal]="true" [style]="{ width: 'min(560px, calc(100vw - 2rem))' }">
+  <div class="dialog-body">
+  <ul>@for (field of missing(); track $index) { <li>{{ field }}</li> }</ul>
+  <div class="flex flex-wrap gap-2">
+    <a pButton label="Completar dados da oficina" routerLink="/settings/workshop"></a>
+    <a pButton label="Ver prontidão fiscal" routerLink="/settings/fiscal"></a>
+  </div>
+  </div>
+</p-dialog>
+<p-dialog header="Cancelar nota fiscal simulada" [visible]="!!cancelling()" (visibleChange)="!$event && cancelling.set(null)" [modal]="true" [closable]="!saving()" [style]="{ width: 'min(560px, calc(100vw - 2rem))' }">
+  <div class="dialog-body">
+  <div class="field mb-0">
+  <label for="fiscal-reason">Justificativa</label>
+  <textarea id="fiscal-reason" class="p-inputtext w-full" rows="4" [formControl]="reason" maxlength="255"></textarea>
+  <small>{{ reason.value.trim().length }}/255 caracteres. Mínimo de 15.</small>
+  @if (cancelError()) { <p class="p-error" role="alert">{{ cancelError() }}</p> }
+  </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Confirmar cancelamento" class="p-button-danger" [loading]="saving()" [disabled]="reason.invalid || reason.value.trim().length < 15" (click)="cancel()"></button>
+  </ng-template>
+</p-dialog>
+

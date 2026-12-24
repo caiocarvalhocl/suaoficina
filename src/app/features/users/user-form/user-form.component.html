@@ -1,0 +1,139 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ isEditing() ? "Editar Usuário" : "Novo Usuário" }}</h1>
+      <p class="text-muted">
+        {{
+          isEditing()
+            ? "Gerencie o acesso do usuário"
+            : "Cadastre um novo membro no sistema"
+        }}
+      </p>
+    </div>
+    <button
+      *ngIf="canEditRole()"
+      pButton
+      routerLink="/users"
+      icon="pi pi-arrow-left"
+      label="Voltar"
+      class="p-button-outlined p-button-secondary p-button-sm"
+    ></button>
+  </div>
+
+  <div class="card form-card">
+    <form (ngSubmit)="onSubmit()" #userForm="ngForm">
+      <h5 class="section-title"><i class="pi pi-user"></i> Dados da Conta</h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Nome Completo"
+          inputId="name"
+          icon="pi pi-id-card"
+          [required]="true"
+        >
+          <input
+            pInputText
+            id="name"
+            [(ngModel)]="user.name"
+            name="name"
+            required
+          />
+        </app-form-field>
+
+        <app-form-field
+          label="Email"
+          inputId="email"
+          icon="pi pi-envelope"
+          [required]="true"
+        >
+          <input
+            pInputText
+            id="email"
+            [(ngModel)]="user.email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+          />
+          @if (!isEditing()) { <small class="block mt-1 text-muted">Uma senha temporária será enviada por e-mail.</small> }
+        </app-form-field>
+      </div>
+
+      <h5 class="section-title">
+        <i class="pi pi-shield"></i> Segurança e Acesso
+      </h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Perfil de Acesso"
+          inputId="role"
+          icon="pi pi-briefcase"
+          [required]="true"
+        >
+          <p-dropdown
+            inputId="role"
+            [(ngModel)]="user.role"
+            (ngModelChange)="onRoleChange()"
+            name="role"
+            [options]="roles"
+            [disabled]="!canEditRole()"
+            required
+            styleClass="w-full"
+          ></p-dropdown>
+          <small *ngIf="!canEditRole()" class="text-muted">
+            Contate outro administrador para alterar seu perfil.
+          </small>
+        </app-form-field>
+
+        @if (canEditCommission) {
+          <app-form-field label="Comissão sobre a mão de obra (%)" inputId="commissionPercent" [errorMessage]="commission.invalid ? 'Informe um percentual de 0 a 100 com até duas casas decimais' : null">
+            <p-inputNumber inputId="commissionPercent" [formControl]="commission" [min]="0" [max]="100" [maxFractionDigits]="2" locale="pt-BR" styleClass="w-full"></p-inputNumber>
+          </app-form-field>
+        }
+        @if (canEditRole() && user.role === "OPERADOR") {
+          <div class="field col-12">
+            <div class="flex align-items-center gap-2">
+              <p-checkbox inputId="canReversePayments" name="canReversePayments" [(ngModel)]="user.canReversePayments" [binary]="true"></p-checkbox>
+              <label class="mb-0" for="canReversePayments">Pode estornar pagamentos sem aprovação</label>
+            </div>
+            <small class="block mt-1 text-muted">Sem esta opção, o operador solicita o estorno e um administrador aprova.</small>
+          </div>
+        }
+        <ng-container *ngIf="isEditing()">
+          <div class="field col-12 md:col-6">
+            <span class="block text-sm font-medium mb-2 text-muted">Senha</span>
+            <div class="password-locked">
+              <i class="pi pi-lock"></i>
+              @if (isEditingSelf()) {
+                <span>
+                  Para alterar sua senha, use
+                  <a routerLink="/myprofile">Meu perfil</a>.
+                </span>
+              } @else {
+                <span>A gestão de senha é exclusiva do usuário.</span>
+              }
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="form-actions">
+        <button
+          pButton
+          type="button"
+          label="Cancelar"
+          class="p-button-text p-button-secondary"
+          (click)="onCancel()"
+        ></button>
+        <button
+          pButton
+          type="submit"
+          label="Salvar"
+          icon="pi pi-check"
+          [loading]="saving()"
+          [disabled]="!userForm.valid || (canEditCommission && commission.invalid)"
+          class="p-button-primary px-4"
+        ></button>
+      </div>
+    </form>
+  </div>
+</div>
+<p-toast></p-toast>

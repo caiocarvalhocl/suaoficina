@@ -1,0 +1,43 @@
+<div class="actions-container">
+  @if (editRoute && id) {
+    <a
+      [routerLink]="[editRoute, id]"
+      pButton
+      icon="pi pi-pencil"
+      class="p-button-text p-button-sm action-btn btn-secondary"
+      [pTooltip]="editTooltip"
+      [attr.aria-label]="editTooltip"
+      tooltipPosition="top"
+      tooltipStyleClass="tooltip-text"
+    ></a>
+  }
+
+  @if (showAction) {
+    <button
+      pButton
+      type="button"
+      [icon]="actionIcon"
+      [ngClass]="actionClass"
+      (click)="emitAction()"
+      [pTooltip]="actionTooltip"
+      [attr.aria-label]="actionTooltip"
+      tooltipPosition="top"
+      tooltipStyleClass="tooltip-text"
+    ></button>
+  }
+  @if (showDelete) {
+    <button
+      pButton
+      type="button"
+      icon="pi pi-trash"
+      class="p-button-text p-button-sm action-btn btn-danger"
+      [disabled]="deleteDisabled"
+      (click)="delete.emit()"
+      pTooltip="Excluir"
+      aria-label="Excluir"
+      tooltipPosition="top"
+      tooltipStyleClass="tooltip-text"
+    ></button>
+  }
+  <ng-content></ng-content>
+</div>

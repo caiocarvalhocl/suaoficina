@@ -1,0 +1,47 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <h1>Vendas de balcão</h1>
+    <a pButton routerLink="/sales/new" icon="pi pi-plus" label="Nova venda" class="btn-new"></a>
+  </div>
+  <div class="card">
+    <form [formGroup]="form" (ngSubmit)="apply()" class="filter-bar mb-4">
+      <div class="filter-field filter-field-search"><label for="sale-list-search">Busca</label><input id="sale-list-search" pInputText formControlName="search" placeholder="Cliente ou produto"></div>
+      <div class="filter-field">
+        <label for="status">Situação</label>
+        <p-dropdown inputId="status" formControlName="status" [options]="statuses"></p-dropdown>
+      </div>
+      <div class="filter-field"><label for="sale-list-createdFrom">Data inicial</label><input id="sale-list-createdFrom" pInputText type="date" formControlName="createdFrom"></div>
+      <div class="filter-field"><label for="sale-list-createdTo">Data final</label><input id="sale-list-createdTo" pInputText type="date" formControlName="createdTo"></div>
+      <button pButton type="submit" label="Filtrar" icon="pi pi-search"></button>
+    </form>
+    @if (error()) {
+      <div class="empty-state" role="alert"><p>{{ error() }}</p><button pButton label="Tentar novamente" (click)="reload()"></button></div>
+    }
+    <p-table [value]="items()" [loading]="loading()" [paginator]="true" [rows]="rows()" [first]="first()"
+      [totalRecords]="totalRecords()" [lazy]="true" [lazyLoadOnInit]="false" (onLazyLoad)="load($event)"
+      sortField="createdAt" [sortOrder]="-1" [showCurrentPageReport]="true" currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="id">Venda <p-sortIcon field="id"></p-sortIcon></th>
+          <th>Cliente</th><th>Vendedor</th>
+          <th pSortableColumn="createdAt">Data <p-sortIcon field="createdAt"></p-sortIcon></th>
+          <th pSortableColumn="totalAmount">Total <p-sortIcon field="totalAmount"></p-sortIcon></th>
+          <th pSortableColumn="status">Situação <p-sortIcon field="status"></p-sortIcon></th>
+          <th>Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-sale>
+        <tr>
+          <td>#{{ sale.id }}</td>
+          <td>{{ sale.clientName || sale.customerName || 'Consumidor avulso' }}</td>
+          <td>{{ sale.userName }}</td>
+          <td>{{ sale.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ sale.totalAmount | currency:'BRL' }}</td>
+          <td><p-tag [value]="sale.cancelled ? labels.CANCELLED : labels.COMPLETED" [severity]="sale.cancelled ? 'danger' : 'success'"></p-tag></td>
+          <td><a pButton [routerLink]="['/sales', sale.id]" icon="pi pi-eye" aria-label="Ver venda" class="p-button-text"></a></td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">Nenhuma venda encontrada.</td></tr></ng-template>
+    </p-table>
+  </div>
+</div>

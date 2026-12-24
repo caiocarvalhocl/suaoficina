@@ -1,0 +1,195 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ isEditing() ? "Editar Cliente" : "Novo Cliente" }}</h1>
+      <p class="text-muted">
+        {{
+          isEditing()
+            ? "Gerencie as informações abaixo"
+            : "Cadastre as informações para acesso futuro"
+        }}
+      </p>
+    </div>
+    <button
+      pButton
+      routerLink="/clients"
+      icon="pi pi-arrow-left"
+      label="Voltar"
+      class="p-button-outlined p-button-secondary p-button-sm"
+    ></button>
+  </div>
+
+  <div class="card form-card">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <h5 class="section-title"><i class="pi pi-user"></i> Dados Pessoais</h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Nome Completo"
+          inputId="name"
+          icon="pi pi-user"
+          [required]="true"
+        >
+          <input
+            pInputText
+            id="name"
+            formControlName="name"
+            required
+            placeholder="Ex: João Silva"
+          />
+        </app-form-field>
+
+        <app-form-field label="Tipo de documento" inputId="documentType">
+          <select pInputText id="documentType" [formControl]="documentType" class="w-full">
+            <option value="CPF">CPF</option>
+            <option value="CNPJ">CNPJ</option>
+          </select>
+        </app-form-field>
+
+        <app-form-field
+          label="CPF/CNPJ"
+          inputId="documentNumber"
+          icon="pi pi-id-card"
+          [errorMessage]="form.controls.documentNumber.touched && form.controls.documentNumber.hasError('documentInvalid') ? 'CPF ou CNPJ inválido' : null"
+        >
+          <input pInputText id="documentNumber" formControlName="documentNumber"
+            inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="18" (input)="formatDocumentInput($event)" />
+        </app-form-field>
+
+        <app-form-field label="Email" inputId="email" icon="pi pi-envelope">
+          <input
+            pInputText
+            id="email"
+            formControlName="email"
+            type="email"
+            placeholder="contato@exemplo.com"
+          />
+        </app-form-field>
+
+        <div class="col-12 mb-3">
+          <div class="flex align-items-center gap-2">
+            <p-checkbox inputId="emailNotifications" formControlName="emailNotifications" [binary]="true"></p-checkbox>
+            <label for="emailNotifications">Enviar avisos por e-mail (OS concluída, orçamento)</label>
+          </div>
+          @if (!form.controls.email.value.trim()) {
+            <small class="text-muted block mt-2">Informe um e-mail para receber avisos</small>
+          }
+        </div>
+
+        <app-form-field label="Telefone" inputId="phone" icon="pi pi-phone">
+          <p-inputMask
+            inputId="phone"
+            formControlName="phone"
+            [mask]="phoneMask"
+            placeholder="(00) 00000-0000"
+            styleClass="w-full"
+          ></p-inputMask>
+        </app-form-field>
+
+        <app-form-field label="Observações" inputId="notes" colClass="col-12">
+          <textarea
+            pInputTextarea
+            id="notes"
+            formControlName="notes"
+            rows="3"
+            style="resize: vertical"
+          ></textarea>
+        </app-form-field>
+      </div>
+
+      <h5 class="section-title"><i class="pi pi-map-marker"></i> Endereço</h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="CEP"
+          inputId="zipCode"
+          icon="pi pi-search"
+        >
+          <p-inputMask
+            inputId="zipCode"
+            formControlName="zipCode"
+            [mask]="fiscalMasks.zipCode" [unmask]="true" [autoClear]="false"
+            placeholder="00000-000"
+            styleClass="w-full"
+          ></p-inputMask>
+        </app-form-field>
+
+        <app-form-field label="Logradouro" inputId="address">
+          <input
+            pInputText
+            id="address"
+            formControlName="address"
+            placeholder="Rua, Número, Bairro"
+            class="w-full"
+          />
+        </app-form-field>
+
+        <app-form-field label="Cidade" inputId="city" colClass="md:col-3">
+          <input
+            pInputText
+            id="city"
+            formControlName="city" (input)="form.controls.cityCode.setValue(null)"
+            class="w-full"
+          />
+        </app-form-field>
+
+        <app-form-field label="Estado" inputId="state" colClass="md:col-3">
+          <p-dropdown
+            inputId="state"
+            formControlName="state"
+            [options]="states"
+            placeholder="UF"
+            [filter]="true"
+            styleClass="w-full"
+          ></p-dropdown>
+        </app-form-field>
+      </div>
+
+      <p-accordion styleClass="mt-4">
+        <p-accordionTab header="Dados fiscais e endereço completo">
+          <p class="text-muted mt-0">Use o CEP e a UF informados acima para completar o endereço.</p>
+          <div class="formgrid grid">
+          <app-form-field label="Inscrição estadual" inputId="stateRegistration">
+            <input pInputText id="stateRegistration" formControlName="stateRegistration" />
+            <small class="text-muted">2 a 14 dígitos ou ISENTO.</small>
+          </app-form-field>
+          <app-form-field label="Indicador de contribuinte do ICMS" inputId="icmsTaxpayerIndicator">
+            <p-dropdown inputId="icmsTaxpayerIndicator" formControlName="icmsTaxpayerIndicator" [options]="icmsIndicators" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Selecione" styleClass="w-full"></p-dropdown>
+          </app-form-field>
+          <app-form-field label="Logradouro" inputId="street">
+            <input pInputText id="street" formControlName="street" />
+          </app-form-field>
+          <app-form-field label="Número" inputId="number">
+            <input pInputText id="number" formControlName="number" />
+          </app-form-field>
+          <app-form-field label="Complemento" inputId="complement">
+            <input pInputText id="complement" formControlName="complement" />
+          </app-form-field>
+          <app-form-field label="Bairro" inputId="district">
+            <input pInputText id="district" formControlName="district" />
+          </app-form-field>
+          <app-municipality-lookup class="col-12 md:col-6" [state]="form.controls.state" [city]="form.controls.city" [code]="form.controls.cityCode"></app-municipality-lookup>
+          </div>
+        </p-accordionTab>
+      </p-accordion>
+
+      <div class="form-actions">
+        <button
+          pButton
+          type="button"
+          label="Cancelar"
+          class="p-button-text p-button-secondary"
+          routerLink="/clients"
+        ></button>
+        <button
+          pButton
+          type="submit"
+          label="Salvar Alterações"
+          icon="pi pi-check"
+          [loading]="saving()"
+          [disabled]="form.invalid"
+          class="p-button-primary px-4"
+        ></button>
+      </div>
+    </form>
+  </div>
+</div>
+<p-toast></p-toast>

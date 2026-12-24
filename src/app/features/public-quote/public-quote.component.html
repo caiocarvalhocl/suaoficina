@@ -1,0 +1,58 @@
+<main class="quote-page">
+  <header class="quote-brand">
+    <i class="pi pi-wrench" aria-hidden="true"></i>
+    <strong>{{ quote()?.workshopName || "SuaOficina" }}</strong>
+  </header>
+  @if (loading()) {
+    <p role="status">Carregando orçamento...</p>
+  }
+  @if (error()) {
+    <p class="notice" role="alert">{{ error() }}</p>
+    @if (retryable() && !quote()) {
+      <button pButton type="button" label="Tentar novamente" [disabled]="loading()" (click)="retry()"></button>
+    }
+  }
+  @if (quote(); as data) {
+    <section class="quote-card">
+      <h1>{{ data.addendum ? "Aditivo ao orçamento aprovado" : "Orçamento" }} da OS #{{ data.orderNumber }}</h1>
+      <p>{{ data.vehicle.brand }} {{ data.vehicle.model }} · {{ data.vehicle.plate }}</p>
+      <p>Válido até {{ data.expiresAt | date: "dd/MM/yyyy HH:mm" }}</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Descrição</th><th scope="col">Qtd.</th><th scope="col">Valor unitário</th><th scope="col">Total</th></tr></thead>
+          <tbody>
+            @for (item of data.items; track $index) {
+              <tr [class.pending-item]="data.addendum && item.pendingApproval"><td>{{ item.description }}
+                @if (data.addendum && item.pendingApproval) {
+                  <p-tag value="Novo" severity="warning"></p-tag>
+                }
+              </td><td>{{ item.quantity }}</td><td>{{ item.unitPrice | currency: "BRL" }}</td><td>{{ item.totalPrice | currency: "BRL" }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="totals">
+        @if (data.addendum) {
+          <p>Itens já aprovados (subtotal) <strong>{{ approvedSubtotal(data) | currency: "BRL" }}</strong></p>
+        }
+        <p>Desconto <strong>{{ data.discount | currency: "BRL" }}</strong></p>
+        <p>{{ data.addendum ? "Total atual com aditivo" : "Total" }} <strong>{{ data.total | currency: "BRL" }}</strong></p>
+      </div>
+      @if (data.decision) {
+        <p class="notice" role="status">{{ data.addendum ? (data.decision === "APPROVED" ? "Aditivo aprovado. A oficina foi avisada." : "Aditivo recusado. A oficina foi avisada.") : (data.decision === "APPROVED" ? "Orçamento aprovado. A oficina foi avisada." : "Orçamento recusado. A oficina foi avisada.") }}</p>
+      } @else if (rejecting()) {
+        <label for="reason">Motivo da recusa (opcional)</label>
+        <textarea pInputTextarea id="reason" [formControl]="reason" maxlength="255" rows="3"></textarea>
+        <div class="actions">
+          <button pButton type="button" label="Confirmar recusa" [disabled]="deciding() || reason.invalid" (click)="reject()"></button>
+          <button pButton type="button" label="Voltar" class="p-button-outlined" [disabled]="deciding()" (click)="rejecting.set(false)"></button>
+        </div>
+      } @else {
+        <div class="actions">
+          <button pButton type="button" [label]="data.addendum ? 'Aprovar aditivo' : 'Aprovar orçamento'" [disabled]="deciding()" (click)="approve()"></button>
+          <button pButton type="button" [label]="data.addendum ? 'Recusar aditivo' : 'Recusar'" class="p-button-outlined p-button-danger" [disabled]="deciding()" (click)="rejecting.set(true)"></button>
+        </div>
+      }
+    </section>
+  }
+</main>

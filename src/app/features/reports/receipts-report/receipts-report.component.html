@@ -1,0 +1,36 @@
+<div class="page-container wide">
+  <div class="page-header"><h1>Recebimentos por forma de pagamento</h1><div class="flex flex-wrap gap-2 no-print">
+    <app-export-button [request]="exportCsv" [disabled]="!report() || loading()"></app-export-button>
+    <button pButton label="Imprimir / PDF" icon="pi pi-print" class="p-button-outlined" [disabled]="!report() || loading()" (click)="printService.print()"></button>
+  </div></div>
+  <div class="card no-print">
+    <form [formGroup]="form" (ngSubmit)="apply()" class="filter-bar">
+      <div class="filter-field"><label for="receipts-report-startDate">Data inicial</label><input id="receipts-report-startDate" pInputText type="date" formControlName="startDate"></div>
+      <div class="filter-field"><label for="receipts-report-endDate">Data final</label><input id="receipts-report-endDate" pInputText type="date" formControlName="endDate"></div>
+      <button pButton type="submit" icon="pi pi-search" label="Aplicar" [disabled]="form.invalid"></button>
+    </form>
+    <div class="filter-presets">
+      @for (preset of presets; track preset.id) { <button pButton type="button" class="p-button-sm" [class.p-button-outlined]="!isPresetActive(preset.id)" [attr.aria-pressed]="isPresetActive(preset.id)" [label]="preset.label" (click)="selectPreset(preset.id)"></button> }
+    </div>
+  </div>
+  @if (loading()) { <p-skeleton height="8rem"></p-skeleton> }
+  @else if (error()) { <div class="card empty-state" role="alert"><p>{{ error() }}</p><button pButton label="Tentar novamente" (click)="reload()"></button></div> }
+  @else { @if (report(); as data) {
+    <h2>{{ data.startDate | date:'dd/MM/yyyy' }} a {{ data.endDate | date:'dd/MM/yyyy' }}</h2>
+    <div class="kpi-row"><div class="card kpi-card"><p class="kpi-label">Total recebido</p><strong class="kpi-value">{{ data.totalReceived | currency:'BRL' }}</strong></div>
+<div class="card kpi-card"><p class="kpi-label">Quantidade</p><strong class="kpi-value">{{ data.paymentCount }}</strong></div>
+<div class="card kpi-card"><p class="kpi-label">Estornado no período</p><strong class="kpi-value">{{ data.reversedTotal | currency:'BRL' }}</strong></div>
+    @if (data.salesTotal !== undefined) {
+      <div class="card kpi-card"><p class="kpi-label">Vendas de balcão</p><strong class="kpi-value">{{ data.salesTotal | currency:'BRL' }}</strong></div>
+    }
+    </div>
+    <div class="card">
+      @if (data.paymentCount === 0) { <p role="status">Nenhum recebimento no período.</p> }
+      <p-table [value]="data.byMethod" styleClass="p-datatable-sm">
+  <ng-template pTemplate="header"><tr><th>Forma de pagamento</th><th>Quantidade</th><th>Total</th></tr></ng-template>
+  <ng-template pTemplate="body" let-row><tr><td>{{ methodLabel(row.method) }}</td><td>{{ row.count }}</td><td>{{ row.total | currency:'BRL' }}</td></tr></ng-template>
+  <ng-template pTemplate="emptymessage"><tr><td colspan="3">Nenhum movimento.</td></tr></ng-template>
+</p-table>
+    </div>
+  } }
+</div>

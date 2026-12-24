@@ -1,0 +1,114 @@
+<app-auth-shell>
+  <div class="login-card">
+    @if (challengeToken()) {
+      <div class="login-header">
+        <h1>Verificação em duas etapas</h1>
+        <p>Informe o código para continuar.</p>
+      </div>
+      <form (ngSubmit)="onSubmit()" class="login-form">
+        @if (error()) {
+          <p-message role="alert" severity="error" [text]="alertMessage()!" styleClass="w-full"></p-message>
+        }
+        @if (isDemo) {
+          <p class="text-muted">Modo demonstração: use 123456</p>
+        }
+        <div class="form-group">
+          <label for="two-factor-code">{{ recoveryMode() ? 'Código de recuperação' : 'Código de verificação' }}</label>
+          <input pInputText id="two-factor-code" appFocusOnCreate [formControl]="code" autocomplete="one-time-code"
+            [attr.inputmode]="recoveryMode() ? 'text' : 'numeric'" [maxlength]="recoveryMode() ? 11 : 6"
+            [placeholder]="recoveryMode() ? 'XXXXX-XXXXX' : '000000'" class="w-full" />
+        </div>
+        <button pButton type="button" class="p-button-text" [label]="recoveryMode() ? 'Usar código do autenticador' : 'Usar código de recuperação'" (click)="toggleRecovery()"></button>
+        <button pButton type="submit" label="Entrar" class="w-full btn-login" [loading]="loading()" [disabled]="code.invalid || retrySeconds() > 0"></button>
+        <button pButton type="button" label="Voltar" class="p-button-text" [disabled]="loading()" (click)="back()"></button>
+      </form>
+    } @else {
+    <div class="login-header">
+      <h1>Bem-vindo de volta</h1>
+      <p>Entre com suas credenciais para acessar o sistema.</p>
+    </div>
+
+    @if (isDemo) {
+      <div class="demo-hint" role="note">
+        <p>
+          <strong>Modo demonstração.</strong> Escolha um perfil para
+          preencher as credenciais.
+        </p>
+        <div class="demo-accounts">
+          @for (account of demoAccounts(); track account.email) {
+            <button
+              pButton
+              type="button"
+              [label]="account.label"
+              class="p-button-sm p-button-outlined demo-account"
+              (click)="useDemoAccount(account)"
+            ></button>
+          }
+        </div>
+      </div>
+    }
+
+    <form (ngSubmit)="onSubmit()" class="login-form">
+      @if (error()) {
+        <p-message role="alert"
+          severity="error"
+          [text]="alertMessage()!"
+          styleClass="w-full"
+        ></p-message>
+      }
+
+      <div class="form-group">
+        <label for="email">E-mail</label>
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-envelope"></i>
+          <input
+            pInputText
+            id="email"
+            appFocusOnCreate
+            type="email"
+            autocomplete="username"
+            [(ngModel)]="credentials.email"
+            name="email"
+            #emailModel="ngModel"
+            placeholder="seu@email.com"
+            class="w-full"
+            required
+          />
+        </span>
+        @if (fieldError(emailModel.control)) {
+          <small class="field-error">{{ fieldError(emailModel.control) }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Senha</label>
+        <div class="password-input">
+          <input pInputText id="password" [type]="passwordVisible() ? 'text' : 'password'" autocomplete="current-password"
+            [(ngModel)]="credentials.password" name="password" #passwordModel="ngModel" placeholder="Sua senha" maxlength="128" required />
+          <button pButton type="button" class="p-button-text" [icon]="passwordVisible() ? 'pi pi-eye-slash' : 'pi pi-eye'"
+            [attr.aria-label]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="passwordVisible()"
+            (click)="passwordVisible.set(!passwordVisible())"></button>
+        </div>
+        @if (fieldError(passwordModel.control)) {
+          <small class="field-error">{{ fieldError(passwordModel.control) }}</small>
+        }
+      </div>
+
+      <a class="forgot-link" routerLink="/forgot-password">Esqueci minha senha</a>
+      <button
+        pButton
+        type="submit"
+        label="Entrar"
+        icon="pi pi-sign-in"
+        class="w-full btn-login"
+        [loading]="loading()"
+        [disabled]="retrySeconds() > 0"
+      ></button>
+    </form>
+
+    }
+    <div class="login-footer">
+      <small><i class="pi pi-lock"></i> Acesso restrito aos funcionários</small>
+    </div>
+  </div>
+</app-auth-shell>

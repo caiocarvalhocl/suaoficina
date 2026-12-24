@@ -1,0 +1,110 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Dados da oficina</h1>
+      <p class="text-muted">Informações utilizadas nas ordens de serviço e nos recibos.</p>
+    </div>
+  </div>
+  @if (loading()) {
+    <p role="status">Carregando dados da oficina...</p>
+  } @else if (failed()) {
+    <p role="alert">Não foi possível carregar os dados da oficina.</p>
+    <button pButton type="button" label="Tentar novamente" icon="pi pi-refresh" (click)="load()"></button>
+  } @else {
+    <div class="card form-card">
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <h5 class="section-title"><i class="pi pi-building"></i> Identificação e contato</h5>
+      <div class="formgrid grid">
+        <app-form-field label="Nome" inputId="name" [required]="true" colClass="col-12"
+          [errorMessage]="form.controls.name.touched && form.controls.name.invalid ? 'Informe um nome de até 120 caracteres' : null">
+          <input pInputText id="name" formControlName="name" maxlength="120" required />
+        </app-form-field>
+        <app-form-field label="CPF/CNPJ" inputId="document"
+          [errorMessage]="form.controls.document.touched && form.controls.document.hasError('documentInvalid') ? 'CPF ou CNPJ inválido' : null">
+          <input pInputText id="document" formControlName="document" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="18" (input)="formatDocumentInput($event)" />
+        </app-form-field>
+        <app-form-field label="Telefone" inputId="phone">
+          <p-inputMask inputId="phone" formControlName="phone" [mask]="phoneMask" styleClass="w-full"></p-inputMask>
+        </app-form-field>
+        <app-form-field label="E-mail" inputId="email"
+          [errorMessage]="form.controls.email.touched && form.controls.email.invalid ? 'E-mail inválido' : null">
+          <input pInputText id="email" formControlName="email" type="email" maxlength="120" />
+        </app-form-field>
+      </div>
+      <h5 class="section-title"><i class="pi pi-map-marker"></i> Endereço</h5>
+      <div class="formgrid grid">
+        <app-form-field label="Endereço" inputId="address" colClass="col-12">
+          <input pInputText id="address" formControlName="address" maxlength="200" />
+        </app-form-field>
+        <app-form-field label="Cidade" inputId="city">
+          <input pInputText id="city" formControlName="city" (input)="form.controls.cityCode.setValue(null)" maxlength="60" />
+        </app-form-field>
+      </div>
+      <h5 class="section-title">Dados fiscais</h5>
+      <div class="mb-4">
+      <p class="text-muted mb-1" role="note">Os valores fiscais devem ser definidos pelo contador. Nenhuma nota é emitida por este sistema nesta etapa.</p>
+      <p>Ambiente: Simulação (sem valor fiscal)</p>
+      </div>
+      <div class="formgrid grid">
+          <app-form-field label="Razão social" inputId="legalName">
+            <input pInputText id="legalName" formControlName="legalName" />
+          </app-form-field>
+          <app-form-field label="Inscrição estadual" inputId="stateRegistration">
+            <input pInputText id="stateRegistration" formControlName="stateRegistration" />
+            <small class="text-muted">2 a 14 dígitos ou ISENTO.</small>
+          </app-form-field>
+          <app-form-field label="Inscrição municipal" inputId="municipalRegistration">
+            <input pInputText id="municipalRegistration" formControlName="municipalRegistration" />
+          </app-form-field>
+          <app-form-field label="Regime tributário" inputId="taxRegime">
+            <p-dropdown inputId="taxRegime" formControlName="taxRegime" [options]="taxRegimes" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Selecione" styleClass="w-full"></p-dropdown>
+          </app-form-field>
+          <app-form-field label="MEI" inputId="mei">
+            <p-dropdown inputId="mei" formControlName="mei" [options]="meiOptions" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Selecione" styleClass="w-full"></p-dropdown>
+          </app-form-field>
+          <app-form-field label="CNAE" inputId="cnae">
+            <p-inputMask inputId="cnae" formControlName="cnae" [mask]="fiscalMasks.cnae" [unmask]="true" [autoClear]="false" styleClass="w-full"></p-inputMask>
+          </app-form-field>
+          <app-form-field label="Item da LC 116" inputId="serviceCode">
+            <p-inputMask inputId="serviceCode" formControlName="serviceCode" [mask]="fiscalMasks.serviceCode" [unmask]="false" [autoClear]="false" styleClass="w-full"></p-inputMask>
+          </app-form-field>
+          <app-form-field label="Alíquota de ISS (%)" inputId="issRate">
+            <input pInputText id="issRate" type="number" min="0" max="5" step="0.0001" formControlName="issRate" />
+            <small class="text-muted">Até quatro casas decimais.</small>
+          </app-form-field>
+          <app-form-field label="CFOP padrão" inputId="defaultCfop">
+            <input pInputText id="defaultCfop" formControlName="defaultCfop" />
+            <small class="text-muted">4 dígitos.</small>
+          </app-form-field>
+      </div>
+      <h5 class="section-title">Endereço fiscal</h5>
+      <div class="formgrid grid">
+          <app-form-field label="CEP" inputId="zipCode">
+            <p-inputMask inputId="zipCode" formControlName="zipCode" [mask]="fiscalMasks.zipCode" [unmask]="true" [autoClear]="false" styleClass="w-full"></p-inputMask>
+          </app-form-field>
+          <app-form-field label="Logradouro" inputId="street">
+            <input pInputText id="street" formControlName="street" />
+          </app-form-field>
+          <app-form-field label="Número" inputId="number">
+            <input pInputText id="number" formControlName="number" />
+          </app-form-field>
+          <app-form-field label="Complemento" inputId="complement">
+            <input pInputText id="complement" formControlName="complement" />
+          </app-form-field>
+          <app-form-field label="Bairro" inputId="district">
+            <input pInputText id="district" formControlName="district" />
+          </app-form-field>
+          <app-form-field label="UF" inputId="state">
+            <p-dropdown inputId="state" formControlName="state" [options]="states" [showClear]="true" placeholder="Selecione" styleClass="w-full"></p-dropdown>
+          </app-form-field>
+          <app-municipality-lookup class="col-12 md:col-6" [state]="form.controls.state" [city]="form.controls.city" [code]="form.controls.cityCode"></app-municipality-lookup>
+      </div>
+      <div class="form-actions">
+        <button pButton type="submit" label="Salvar" icon="pi pi-check" [loading]="saving()" [disabled]="form.invalid || !changed() || saving()"></button>
+      </div>
+    </form>
+    </div>
+  }
+  <p-toast></p-toast>
+</div>
+

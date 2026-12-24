@@ -1,0 +1,18 @@
+:host {
+  display: block;
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding: 1rem 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--surface-card);
+
+  &[hidden] {
+    display: none;
+  }
+}

@@ -1,0 +1,13 @@
+<div class="filter-field">
+  <label [for]="inputId">{{ label }}</label>
+  <input
+    pInputText
+    type="text"
+    [id]="inputId"
+    [placeholder]="placeholder"
+    [attr.maxlength]="maxLength"
+    [ngModel]="text"
+    (ngModelChange)="text = $event; onTextChange($event)"
+    autocomplete="off"
+  />
+</div>

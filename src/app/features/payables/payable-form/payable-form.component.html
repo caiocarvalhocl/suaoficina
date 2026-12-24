@@ -1,0 +1,72 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <h1>{{ id === null ? 'Nova conta a pagar' : 'Conta a pagar' }}</h1>
+    <a pButton routerLink="/payables" label="Voltar" icon="pi pi-arrow-left" class="p-button-outlined"></a>
+  </div>
+  @if (loading()) {
+    <p-skeleton height="12rem"></p-skeleton>
+  } @else if (failed()) {
+    <div class="card" role="alert">{{ error() }} <button pButton label="Tentar novamente" (click)="load()"></button></div>
+  } @else {
+    <div class="card form-card">
+      @if (item(); as data) {
+        <div class="order-notice flex-column">
+        <p>Situação: {{ data.overdue ? 'Atrasada' : data.status === 'OPEN' ? 'Em aberto' : data.status === 'PAID' ? 'Paga' : 'Cancelada' }}</p>
+        @if (data.status === 'PAID') {
+          <p>Pagamento: {{ data.paidAt | date:'dd/MM/yyyy HH:mm' }} — {{ data.paidAmount | currency:'BRL' }} @if (data.paymentMethod) { ({{ methodLabels[data.paymentMethod] }}) }</p>
+        }
+        @if (data.cancellationReason) { <p>Motivo do cancelamento: {{ data.cancellationReason }}</p> }
+        </div>
+      }
+      <form [formGroup]="form" (ngSubmit)="save()" class="formgrid grid">
+        <div class="field col-12"><label for="payable-description">Descrição</label><input id="payable-description" pInputText class="w-full" formControlName="description" maxlength="160"></div>
+        <div class="field col-12 md:col-6"><label for="payable-supplierId">Fornecedor (opcional)</label><select id="payable-supplierId" class="p-inputtext w-full" formControlName="supplierId">
+            <option [ngValue]="null">Sem fornecedor</option>
+            @if (savedSupplierMissing()) { <option [ngValue]="item()?.supplierId">Fornecedor #{{ item()?.supplierId }}</option> }
+            @for (supplier of suppliers(); track supplier.id) { <option [ngValue]="supplier.id">{{ supplier.name }}</option> }
+          </select>
+          @if (supplierError()) { <small>Não foi possível carregar os fornecedores.</small> }
+        </div>
+        <div class="field col-12 md:col-6"><label for="payable-amount">Valor (R$)</label><input id="payable-amount" pInputText type="number" step="0.01" min="0.01" class="w-full" formControlName="amount"></div>
+        <div class="field col-12 md:col-6"><label for="payable-dueDate">Vencimento</label><input id="payable-dueDate" pInputText type="date" class="w-full" formControlName="dueDate"></div>
+        <div class="field col-12 md:col-6"><label for="payable-invoiceNumber">Documento</label><input id="payable-invoiceNumber" pInputText maxlength="60" class="w-full" formControlName="invoiceNumber"></div>
+        <div class="field col-12"><label for="payable-notes">Observações</label><textarea id="payable-notes" pInputTextarea maxlength="500" class="w-full" formControlName="notes" rows="4"></textarea></div>
+        @if (error()) { <p class="col-12" role="alert">{{ error() }}</p> }
+        @if (!form.disabled) {
+          <div class="col-12 form-actions flex-wrap">
+            <button pButton type="submit" label="Salvar" [disabled]="form.invalid || saving()"></button>
+            @if (item()?.status === 'OPEN') {
+              <button pButton type="button" label="Registrar pagamento" class="p-button-success" [disabled]="saving()" (click)="openPayment()"></button>
+              <button pButton type="button" label="Cancelar conta" class="p-button-danger p-button-outlined" [disabled]="saving()" (click)="openCancel()"></button>
+            }
+          </div>
+        }
+      </form>
+    </div>
+  }
+</div>
+<p-dialog header="Registrar pagamento" [(visible)]="paymentVisible" [modal]="true" [closable]="!saving()">
+  <form id="payable-payment-form" [formGroup]="payment" (ngSubmit)="pay()" class="dialog-body">
+    <div class="field mb-0"><label for="payable-paidAt">Data e hora</label><input id="payable-paidAt" pInputText type="datetime-local" [max]="now()" class="w-full" formControlName="paidAt"></div>
+    <div class="field mb-0"><label for="payable-paidAmount">Valor pago (R$)</label><input id="payable-paidAmount" pInputText type="number" step="0.01" min="0.01" class="w-full" formControlName="paidAmount"></div>
+    <div class="field mb-0"><label for="payable-paymentMethod">Forma de pagamento</label><select id="payable-paymentMethod" class="p-inputtext w-full" formControlName="paymentMethod">
+        @for (option of methodOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+      </select>
+    </div>
+    @if (dialogError()) { <p role="alert">{{ dialogError() }}</p> }
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton type="submit" form="payable-payment-form" label="Confirmar pagamento" [disabled]="payment.invalid || saving()"></button>
+  </ng-template>
+</p-dialog>
+<p-dialog header="Cancelar conta" [(visible)]="cancelVisible" [modal]="true" [closable]="!saving()">
+  <div class="dialog-body">
+  <p>Confirma o cancelamento desta conta?</p>
+  <div class="field mb-0"><label for="payable-cancel-reason">Motivo (opcional)</label><textarea id="payable-cancel-reason" pInputTextarea class="w-full" [formControl]="reason" maxlength="500" rows="3"></textarea></div>
+  @if (dialogError()) { <p role="alert">{{ dialogError() }}</p> }
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Voltar" class="p-button-outlined" [disabled]="saving()" (click)="cancelVisible = false"></button>
+    <button pButton label="Confirmar cancelamento" class="p-button-danger" [disabled]="reason.invalid || saving()" (click)="cancel()"></button>
+  </ng-template>
+</p-dialog>

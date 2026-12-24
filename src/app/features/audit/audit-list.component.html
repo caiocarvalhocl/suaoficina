@@ -1,0 +1,47 @@
+<div class="page-container wide">
+  <div class="page-header"><h1>Auditoria</h1><app-export-button [request]="exportCsv"></app-export-button></div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter [showStatus]="false" [showSearch]="false" [advancedCount]="chips().length" (clearAll)="listState.clear()">
+        <ng-template #situationFilters>
+          <div class="filter-field">
+            <label for="audit-event">Evento</label>
+            <p-dropdown inputId="audit-event" [options]="options()" optionLabel="label" optionValue="value"
+              [ngModel]="filters().event" (ngModelChange)="listState.patch({ event: $event })"></p-dropdown>
+          </div>
+        </ng-template>
+        <ng-template #entityFilters>
+          <app-entity-filter label="Usuário" inputId="audit-actor" [selected]="actor.selected()" [search]="searchActors" (selectedChange)="selectActor($event)"></app-entity-filter>
+        </ng-template>
+        <ng-template #dateFilters>
+          <app-period-filter label="Período" inputId="audit-period" [from]="filters().from" [to]="filters().to" (periodChange)="selectPeriod($event)"></app-period-filter>
+        </ng-template>
+      </app-table-filter>
+    </div>
+    <app-active-filters [chips]="chips()" (remove)="removeChip($event)" (clearAll)="listState.clear()"></app-active-filters>
+    @if (typesError()) {
+      <p role="alert" class="p-error">Não foi possível carregar os tipos de evento.</p>
+    }
+    @if (error()) {
+      <p role="alert" class="p-error">Não foi possível carregar os eventos de auditoria.</p>
+    }
+    <p-table [value]="events()" [loading]="loading()" [paginator]="true" [rows]="state().size" [first]="first()"
+      [totalRecords]="total()" [lazy]="true" [lazyLoadOnInit]="false" [sortField]="state().sort.field" [sortOrder]="sortOrder()"
+      (onLazyLoad)="onLazyLoad($event)" [showCurrentPageReport]="true" currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} eventos" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header"><tr>
+        <th pSortableColumn="occurredAt">Data/hora <p-sortIcon field="occurredAt"></p-sortIcon></th>
+        <th>Evento</th><th>Usuário</th><th>IP</th><th>Detalhes</th>
+      </tr></ng-template>
+      <ng-template pTemplate="body" let-event><tr>
+        <td>{{ event.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+        <td>{{ label(event.event) }}</td>
+        <td>{{ event.actorName ?? (event.actorId ? '—' : 'Sistema') }}</td>
+        <td>{{ event.ip ?? '—' }}</td>
+        <td>{{ event.details ?? '—' }}</td>
+      </tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="5" class="text-center">
+        <div class="empty-state"><i class="pi pi-list"></i><p>{{ error() ? 'Falha ao carregar eventos' : 'Nenhum evento encontrado' }}</p></div>
+      </td></tr></ng-template>
+    </p-table>
+  </div>
+</div>

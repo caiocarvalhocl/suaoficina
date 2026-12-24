@@ -1,0 +1,26 @@
+@if (chips.length > 0) {
+  <section class="active-filters" aria-label="Filtros ativos">
+    <ul class="chip-list">
+      @for (chip of chips; track chip.id) {
+        <li class="filter-chip">
+          <span class="chip-label">{{ chip.label }}</span>
+          <button
+            type="button"
+            class="chip-remove"
+            [attr.aria-label]="'Remover filtro ' + chip.label"
+            (click)="remove.emit(chip)"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+    <button
+      pButton
+      type="button"
+      label="Limpar filtros"
+      class="p-button-text p-button-sm clear-all"
+      (click)="clearAll.emit()"
+    ></button>
+  </section>
+}

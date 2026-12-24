@@ -1,0 +1,130 @@
+<div class="page-container wide">
+  <div class="page-header no-print">
+    <h1>Detalhes da venda</h1>
+    <div class="flex flex-wrap gap-2">
+      <a pButton routerLink="/sales" label="Voltar" icon="pi pi-arrow-left" class="p-button-outlined no-underline"></a>
+      <button pButton label="Imprimir comprovante" icon="pi pi-print" [disabled]="!sale() || loading()" (click)="printer.print()"></button>
+      @if (canCancel) {
+        <button pButton label="Cancelar venda" icon="pi pi-times" class="p-button-danger p-button-outlined" (click)="openCancel()"></button>
+      }
+    </div>
+  </div>
+  @if (loading()) { <p>Carregando venda...</p> }
+  @if (error()) { <div class="card" role="alert">{{ error() }} <button pButton label="Tentar novamente" (click)="load()"></button></div> }
+  @if (sale(); as data) {
+    <article class="card receipt">
+      <header>
+        <h2>{{ workshop().name || 'SuaOficina' }}</h2>
+        <h3>Venda #{{ data.id }} · {{ labels[data.status] }}</h3>
+        <p>{{ data.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+      </header>
+      <p><strong>Cliente:</strong> {{ data.clientName || data.customerName || 'Consumidor avulso' }}</p>
+      <p><strong>Vendedor:</strong> {{ data.userName }}</p>
+      @if (data.notes) { <p><strong>Observações:</strong> {{ data.notes }}</p> }
+      @if (data.cancelled) {
+        <p><strong>Cancelada em:</strong> {{ data.cancelledAt | date:'dd/MM/yyyy HH:mm' }} · {{ data.cancelledByName }}</p>
+        <p><strong>Motivo:</strong> {{ data.cancellationReason }}</p>
+      }
+      <h3>Itens</h3>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Produto</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead>
+          <tbody>
+            @for (item of data.items; track item.id) {
+              <tr><td>{{ item.description }}</td><td>{{ item.quantity }}</td><td>{{ item.unitPrice | currency:'BRL' }}</td><td>{{ item.lineTotal | currency:'BRL' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <p>Subtotal <strong>{{ data.subtotalAmount | currency:'BRL' }}</strong></p>
+        <p>Desconto <strong>{{ data.discountAmount | currency:'BRL' }}</strong></p>
+        <p class="text-xl">Total <strong>{{ data.totalAmount | currency:'BRL' }}</strong></p>
+      </div>
+      <h3>Pagamentos</h3>
+      <table>
+        <thead><tr><th>Forma de pagamento</th><th>Valor</th><th>Situação</th></tr></thead>
+        <tbody>
+          @for (payment of data.payments; track payment.id) {
+            <tr><td>{{ methodLabels[payment.method] }}</td><td>{{ payment.amount | currency:'BRL' }}</td><td>{{ payment.reversed ? 'Estornado' : 'Recebido' }}</td></tr>
+          }
+        </tbody>
+      </table>
+      <p class="text-center mt-4">Comprovante sem valor fiscal</p>
+    </article>
+    @if (canManageFiscal) {
+      <section class="card no-print">
+        <h5 class="section-title">Nota fiscal (simulada)</h5>
+        <p class="mb-3">Emissão opcional, sem valor fiscal e sem envio à SEFAZ.</p>
+        <span [pTooltip]="fiscalDisabledReason">
+          <button pButton type="button" label="Emitir NF-e (simulada)" [disabled]="!!fiscalDisabledReason || fiscalSaving() || saving()" (click)="openEmit()"></button>
+        </span>
+        @if (fiscalDisabledReason) { <small class="block text-muted mt-2">{{ fiscalDisabledReason }}</small> }
+        @if (fiscalError()) {
+          <p class="p-error" role="alert">{{ fiscalError() }}</p>
+          @if (fiscalError().startsWith("Dados fiscais incompletos:") || fiscalError().includes("CPF ou CNPJ")) {
+            <div class="flex flex-wrap gap-2 mb-3">
+              @if (data.clientId) { <a pButton label="Cadastro do cliente" class="no-underline p-button-outlined" [routerLink]="['/clients', data.clientId]"></a> }
+              <a pButton label="Completar dados da oficina" class="no-underline p-button-outlined" routerLink="/settings/workshop"></a>
+              <a pButton label="Ver prontidão fiscal" class="no-underline p-button-outlined" routerLink="/settings/fiscal"></a>
+            </div>
+          }
+        }
+        @for (doc of data.fiscalDocuments ?? []; track doc.id) {
+          <article class="border-1 surface-border border-round p-3 mt-3">
+            <div class="flex flex-wrap align-items-center gap-3">
+              <strong>NF-e {{ doc.number }}/{{ doc.series }}</strong>
+              <p-tag [value]="fiscalStatuses[doc.status]" [severity]="doc.status === 'AUTHORIZED_SIMULATED' ? 'success' : 'danger'"></p-tag>
+              <span>{{ doc.issuedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <a pButton label="Visualizar" class="no-underline" [routerLink]="['/sales', data.id, 'fiscal-documents', doc.id, 'preview']"></a>
+              <button pButton type="button" label="Baixar XML" class="p-button-outlined" (click)="downloadFiscal(doc)"></button>
+              @if (doc.status === 'AUTHORIZED_SIMULATED') {
+                <button pButton type="button" label="Cancelar nota" class="p-button-danger p-button-outlined" [disabled]="fiscalSaving() || saving()" (click)="openFiscalCancel(doc)"></button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="mt-3">Nenhuma nota fiscal emitida.</p>
+        }
+      </section>
+      <p-dialog header="Emitir NF-e (simulada)" [(visible)]="emitVisible" [modal]="true" [closable]="!fiscalSaving()" [closeOnEscape]="!fiscalSaving()">
+  <div class="dialog-body">
+        <p>A emissão é opcional. A nota será simulada, sem valor fiscal e sem envio à SEFAZ. Deseja emitir?</p>
+        </div>
+  <ng-template pTemplate="footer">
+          <button pButton type="button" label="Voltar" class="p-button-text" [disabled]="fiscalSaving()" (click)="emitVisible = false"></button>
+          <button pButton type="button" label="Confirmar emissão" [loading]="fiscalSaving()" (click)="emitFiscal()"></button>
+        </ng-template>
+      </p-dialog>
+      <p-dialog header="Cancelar nota fiscal simulada" [visible]="!!cancellingNote()" (visibleChange)="!$event && cancellingNote.set(null)" [modal]="true" [closable]="!fiscalSaving()" [closeOnEscape]="!fiscalSaving()">
+  <div class="dialog-body">
+        <div class="field mb-0">
+        <label for="sale-fiscal-reason">Justificativa</label>
+        <textarea pInputTextarea id="sale-fiscal-reason" class="w-full" rows="4" [formControl]="fiscalReason" maxlength="255"></textarea>
+        </div>
+        <small>{{ fiscalReason.value.trim().length }}/255 caracteres. Mínimo de 15.</small>
+        @if (fiscalError()) { <p class="p-error" role="alert">{{ fiscalError() }}</p> }
+        </div>
+  <ng-template pTemplate="footer">
+          <button pButton type="button" label="Confirmar cancelamento" class="p-button-danger" [loading]="fiscalSaving()" [disabled]="fiscalReason.invalid || fiscalReason.value.trim().length < 15" (click)="cancelFiscal()"></button>
+        </ng-template>
+      </p-dialog>
+    }
+  }
+</div>
+<p-dialog header="Cancelar venda" [(visible)]="cancelVisible" [modal]="true" [closable]="!saving()" [closeOnEscape]="!saving()">
+  <div class="dialog-body">
+  <p>Confirme o cancelamento para restaurar o estoque e estornar os pagamentos.</p>
+  <div class="field mb-0">
+        <label for="cancelReason">Motivo do cancelamento (3 a 255 caracteres)</label>
+  <textarea pInputTextarea id="cancelReason" [formControl]="reason" maxlength="255" rows="4" class="w-full"></textarea>
+        </div>
+  @if (cancelError()) { <p role="alert">{{ cancelError() }}</p> }
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Voltar" class="p-button-text" [disabled]="saving()" (click)="cancelVisible = false"></button>
+    <button pButton label="Confirmar cancelamento" class="p-button-danger" [loading]="saving()" [disabled]="reason.invalid || reason.value.trim().length < 3 || saving()" (click)="cancel()"></button>
+  </ng-template>
+</p-dialog>

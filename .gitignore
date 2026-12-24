@@ -1,0 +1,98 @@
+# =====================
+# Angular
+# =====================
+node_modules
+dist/
+.angular/
+.npm/
+.nx/cache
+.nx/workspace-data
+
+# =====================
+# IDEs
+# =====================
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Neovim / Vim
+*.swp
+*.swo
+*.swn
+*~
+.nvim/
+.nvimrc
+.exrc
+
+# Eclipse
+.project
+.classpath
+.settings/
+bin/
+
+# NetBeans
+nbproject/private/
+build/
+nbbuild/
+nbdist/
+
+# =====================
+# Sistema Operacional
+# =====================
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# =====================
+# Ambiente / Secrets
+# =====================
+.env
+.env.local
+.env.*.local
+*.env
+
+# Não commitar secrets!
+**/application-local.yml
+**/application-prod.yml
+*secrets*
+
+# =====================
+# Docker
+# =====================
+docker-compose.override.yml
+
+# =====================
+# Testes / Coverage
+# =====================
+coverage/
+*.lcov
+.nyc_output/
+test-results/
+cypress/videos/
+cypress/screenshots/
+cypress/downloads/
+
+# =====================
+# Build / Temp
+# =====================
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+
+# =====================
+# Outros
+# =====================
+*.zip
+*.tar.gz
+*.rar

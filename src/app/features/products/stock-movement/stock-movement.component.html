@@ -1,0 +1,235 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Movimentação de Estoque</h1>
+      <p class="text-muted">
+        {{
+          permissions.can().moveStock
+            ? "Registre entradas, saídas e ajustes"
+            : "Consulte o histórico de movimentações"
+        }}
+      </p>
+    </div>
+    <a
+      routerLink="/products"
+      pButton
+      label="Voltar"
+      icon="pi pi-arrow-left"
+      class="p-button-outlined p-button-secondary p-button-sm"
+    ></a>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">
+      <i class="pi pi-spin pi-spinner"></i>
+    </div>
+  } @else if (product) {
+    <div class="content-grid" [class.history-only]="!permissions.can().moveStock">
+      <p-card styleClass="product-card" class="area-product">
+        <ng-template pTemplate="header">
+          <div class="product-header">
+            <h3>{{ product.name }}</h3>
+            @if (product.barcode) {
+              <small>{{ product.barcode }}</small>
+            }
+          </div>
+        </ng-template>
+        <div class="product-stats">
+          <div class="stat">
+            <span class="stat-label">Estoque Atual</span>
+            <span class="stat-value" [class.low-stock]="product.lowStock">
+              {{ product.stockQuantity | number }} {{ product.unit }}
+            </span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Estoque Mínimo</span>
+            <span class="stat-value"
+              >{{ product.minimumStock | number }} {{ product.unit }}</span
+            >
+          </div>
+          <div class="stat">
+            <span class="stat-label">Preço de Venda</span>
+            <span class="stat-value">{{
+              product.salePrice | currency: "BRL"
+            }}</span>
+          </div>
+        </div>
+        @if (product.lowStock) {
+          <div class="low-stock-alert">
+            <i class="pi pi-exclamation-triangle"></i>
+            <span>Estoque abaixo do mínimo!</span>
+          </div>
+        }
+      </p-card>
+
+      @if (permissions.can().moveStock) {
+        <p-card
+          header="Nova Movimentação"
+          styleClass="movement-form-card"
+          class="area-form"
+        >
+          <form (ngSubmit)="onSubmit()" #movementForm="ngForm">
+            <div class="formgrid grid">
+              <app-form-field
+                label="Tipo"
+                inputId="type"
+                [required]="true"
+                colClass="md:col-6"
+              >
+                <p-dropdown
+                  inputId="type"
+                  [(ngModel)]="movementType"
+                  name="type"
+                  [options]="typeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  styleClass="w-full"
+                ></p-dropdown>
+              </app-form-field>
+
+              <app-form-field
+                label="Quantidade"
+                inputId="quantity"
+                [required]="true"
+                colClass="md:col-6"
+              >
+                <p-inputNumber
+                  inputId="quantity"
+                  [(ngModel)]="quantity"
+                  name="quantity"
+                  [min]="0"
+                  locale="pt-BR"
+                  required
+                  styleClass="w-full"
+                ></p-inputNumber>
+              </app-form-field>
+
+              @if (movementType === "IN") {
+                @if (suppliers().length) {
+                  <app-form-field label="Fornecedor" inputId="supplierId" colClass="col-12">
+                    <p-dropdown inputId="supplierId" name="supplierId" [(ngModel)]="supplierId" [options]="suppliers()"
+                      optionLabel="name" optionValue="id" [filter]="true" [showClear]="true" placeholder="Selecione um fornecedor" styleClass="w-full"></p-dropdown>
+                  </app-form-field>
+                }
+                <app-form-field label="Custo unitário (R$)" inputId="unitCost" colClass="md:col-6">
+                  <p-inputNumber inputId="unitCost" name="unitCost" [(ngModel)]="unitCost" mode="currency" currency="BRL"
+                    locale="pt-BR" [min]="0.01" [max]="99999999.99" styleClass="w-full"></p-inputNumber>
+                  <small class="block text-muted mt-1">Atualiza o custo médio do produto</small>
+                </app-form-field>
+                <app-form-field label="Documento de compra" inputId="invoiceNumber" colClass="md:col-6">
+                  <input pInputText id="invoiceNumber" name="invoiceNumber" [(ngModel)]="invoiceNumber" maxlength="60" />
+                </app-form-field>
+              }
+              <app-form-field label="Motivo" inputId="reason" colClass="col-12">
+                <textarea
+                  pInputTextarea
+                  id="reason"
+                  [(ngModel)]="reason"
+                  name="reason"
+                  rows="2"
+                  placeholder="Ex: Compra de fornecedor, Venda avulsa, Ajuste de inventário..."
+                ></textarea>
+              </app-form-field>
+            </div>
+
+            <div class="form-actions">
+              <button
+                pButton
+                type="submit"
+                label="Registrar Movimentação"
+                icon="pi pi-check"
+                [loading]="saving()"
+                [disabled]="!movementForm.valid"
+                class="p-button-primary px-4"
+              ></button>
+            </div>
+          </form>
+        </p-card>
+      }
+
+      <p-card
+        header="Histórico de Movimentações"
+        styleClass="history-card"
+        class="area-history"
+      >
+        <p-table
+          [value]="movements()"
+          [paginator]="true"
+          [rows]="10"
+          [totalRecords]="totalRecords()"
+          [lazy]="true"
+          sortField="createdAt"
+          [sortOrder]="-1"
+          (onLazyLoad)="loadMovements(product.id!, $event)"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th pSortableColumn="createdAt">
+                Data <p-sortIcon field="createdAt"></p-sortIcon>
+              </th>
+              <th pSortableColumn="type">
+                Tipo <p-sortIcon field="type"></p-sortIcon>
+              </th>
+              <th pSortableColumn="quantity">
+                Qtd <p-sortIcon field="quantity"></p-sortIcon>
+              </th>
+              <th pSortableColumn="previousQuantity">
+                Anterior <p-sortIcon field="previousQuantity"></p-sortIcon>
+              </th>
+              <th pSortableColumn="newQuantity">
+                Novo <p-sortIcon field="newQuantity"></p-sortIcon>
+              </th>
+              <th>Motivo</th>
+              <th>Usuário</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-mov>
+            <tr>
+              <td>{{ mov.createdAt | date: "dd/MM/yyyy HH:mm" }}</td>
+              <td>
+                <p-tag
+                  [value]="getTypeLabel(mov.type)"
+                  [severity]="getTypeSeverity(mov.type)"
+                ></p-tag>
+              </td>
+              <td class="font-bold">
+                {{ mov.type === "OUT" ? "-" : "+" }}{{ mov.quantity | number }}
+              </td>
+              <td>{{ mov.previousQuantity | number }}</td>
+              <td>{{ mov.newQuantity | number }}</td>
+              <td [title]="mov.reason || ''">
+                {{ (mov.reason | slice: 0 : 50) || "-"
+                }}{{ mov.reason?.length > 50 ? "…" : "" }}
+                @if (permissions.can().viewProductCost) {
+                  @if (mov.supplierName) {
+                    <small class="block text-muted">Fornecedor: {{ mov.supplierName }}</small>
+                  }
+                  @if (mov.unitCost !== null && mov.unitCost !== undefined) {
+                    <small class="block text-muted">Custo: {{ mov.unitCost | currency: "BRL" }}</small>
+                  }
+                  @if (mov.costPriceBefore !== null && mov.costPriceBefore !== undefined && mov.costPriceAfter !== null && mov.costPriceAfter !== undefined) {
+                    <small class="block text-muted">Custo antes → depois: {{ mov.costPriceBefore | currency: "BRL" }} → {{ mov.costPriceAfter | currency: "BRL" }}</small>
+                  }
+                  @if (mov.invoiceNumber) {
+                    <small class="block text-muted">Documento: {{ mov.invoiceNumber }}</small>
+                  }
+                }
+              </td>
+              <td>{{ mov.userName || "-" }}</td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7" class="text-center">
+                <p class="text-muted">Nenhuma movimentação registrada</p>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-card>
+    </div>
+  }
+</div>
+<p-toast></p-toast>
+

@@ -1,0 +1,178 @@
+<div class="page-container wide">
+  <div class="page-header has-photo photo-vehicles">
+    <div>
+      <h1>Veículos</h1>
+      <p class="text-muted">Gerencie os veículos da oficina</p>
+    </div>
+    <div class="header-actions">
+      <app-export-button [request]="exportCsv"></app-export-button>
+      @if (permissions.can().editRegistry) {
+        <a routerLink="/vehicles/new" pButton icon="pi pi-plus" class="btn-new">
+          <span class="btn-text">Novo Veículo</span>
+        </a>
+      }
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter
+        placeholder="Buscar por placa ou marca/modelo"
+        [searchValue]="filters().search ?? ''"
+        [statusValue]="filters().active"
+        (filterChange)="onFilter($event)"
+        [advancedCount]="advancedFilterCount()"
+        (clearAll)="clearFilters(true)"
+      >
+        <ng-template #entityFilters>
+          @if (permissions.can().viewClients) {
+          <app-entity-filter
+            label="Cliente"
+            inputId="client-filter"
+            placeholder="Buscar cliente..."
+            [search]="searchClients"
+            [selected]="clientSelection.selected()"
+            (selectedChange)="onClientChange($event)"
+          ></app-entity-filter>
+          }
+          <app-text-filter
+            label="Marca"
+            inputId="brand-filter"
+            placeholder="Ex.: Honda"
+            [value]="filters().brand"
+            (valueChange)="onBrandChange($event)"
+          ></app-text-filter>
+          <app-text-filter
+            label="Modelo"
+            inputId="model-filter"
+            placeholder="Ex.: CG 160"
+            [value]="filters().model"
+            (valueChange)="onModelChange($event)"
+          ></app-text-filter>
+          <app-text-filter
+            label="Ano"
+            inputId="year-filter"
+            placeholder="Ex.: 2022"
+            [maxLength]="yearMaxLength"
+            [value]="filters().year"
+            (valueChange)="onYearChange($event)"
+          ></app-text-filter>
+        </ng-template>
+        <ng-template #dateFilters>
+          <app-period-filter
+            label="Data de cadastro"
+            inputId="created-period"
+            [from]="filters().createdFrom"
+            [to]="filters().createdTo"
+            (periodChange)="onCreatedPeriodChange($event)"
+          ></app-period-filter>
+        </ng-template>
+      </app-table-filter>
+    </div>
+
+    <app-active-filters
+      [chips]="chips()"
+      (remove)="removeChip($event)"
+      (clearAll)="clearFilters()"
+    ></app-active-filters>
+
+    <p-table
+      [value]="vehicles()"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="state().size"
+      [first]="first()"
+      [totalRecords]="totalRecords()"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [sortField]="state().sort.field"
+      [sortOrder]="sortOrder()"
+      (onLazyLoad)="onTableLazyLoad($event)"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} veículos"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template pTemplate="header"
+        ><tr>
+          <th pSortableColumn="licensePlate">
+            Placa <p-sortIcon field="licensePlate"></p-sortIcon>
+          </th>
+          <th pSortableColumn="brand">
+            Marca <p-sortIcon field="brand"></p-sortIcon>
+          </th>
+          <th pSortableColumn="model">
+            Modelo <p-sortIcon field="model"></p-sortIcon>
+          </th>
+          <th pSortableColumn="year">
+            Ano <p-sortIcon field="year"></p-sortIcon>
+          </th>
+          <th pSortableColumn="color">
+            Cor <p-sortIcon field="color"></p-sortIcon>
+          </th>
+          <th pSortableColumn="client.name">
+            Cliente <p-sortIcon field="client.name"></p-sortIcon>
+          </th>
+          <th pSortableColumn="active">
+            Status <p-sortIcon field="active"></p-sortIcon>
+          </th>
+          <th pSortableColumn="createdAt">
+            Cadastro <p-sortIcon field="createdAt"></p-sortIcon>
+          </th>
+          <th style="width: 176px">Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-vehicle>
+        <tr>
+          <td>
+            <span class="plate">{{ vehicle.licensePlate }}</span>
+          </td>
+          <td>{{ vehicle.brand }}</td>
+          <td>{{ vehicle.model }}</td>
+          <td>{{ vehicle.year || "-" }}</td>
+          <td>{{ vehicle.color || "-" }}</td>
+          <td>{{ vehicle.clientName }}</td>
+          <td>
+            <p-tag
+              [value]="vehicle.active ? 'Ativo' : 'Inativo'"
+              [severity]="vehicle.active ? 'success' : 'danger'"
+            ></p-tag>
+          </td>
+          <td>{{ (vehicle.createdAt | date: "dd/MM/yyyy") || "-" }}</td>
+          <td>
+            <app-table-actions
+              [editRoute]="permissions.can().editRegistry ? '/vehicles' : ''"
+              [showAction]="permissions.can().editRegistry"
+              [id]="vehicle.id"
+              [isActive]="vehicle.active"
+              [showDelete]="permissions.can().editRegistry"
+              (delete)="confirmDelete(vehicle)"
+              (action)="confirmToggleStatus(vehicle)"
+            >
+              <a
+                [routerLink]="['/vehicles', vehicle.id, 'history']"
+                pButton
+                icon="pi pi-history"
+                class="p-button-text p-button-sm action-btn btn-secondary"
+                pTooltip="Histórico de atendimentos"
+                aria-label="Histórico de atendimentos"
+                tooltipPosition="top"
+                tooltipStyleClass="tooltip-text"
+              ></a>
+            </app-table-actions>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="9" class="text-center">
+            <div class="empty-state">
+              <i class="pi pi-car"></i>
+              <p>Nenhum veículo encontrado</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+<p-confirmDialog></p-confirmDialog>
+<p-toast></p-toast>

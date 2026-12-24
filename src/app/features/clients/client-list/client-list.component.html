@@ -1,0 +1,133 @@
+<div class="page-container wide">
+  <div class="page-header has-photo photo-clients">
+    <div>
+      <h1>Clientes</h1>
+      <p class="text-muted">Gerencie os clientes da oficina</p>
+    </div>
+    <div class="header-actions">
+      @if (permissions.can().viewClients) { <app-export-button [request]="exportCsv"></app-export-button> }
+      @if (permissions.can().editRegistry) {
+        <a routerLink="/clients/new" pButton icon="pi pi-plus" class="btn-new">
+          <span class="btn-text">Novo Cliente</span>
+        </a>
+      }
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter
+        placeholder="Buscar por nome, CPF/CNPJ ou telefone..."
+        [searchValue]="filters().search ?? ''"
+        [statusValue]="filters().active"
+        (filterChange)="onFilter($event)"
+        [advancedCount]="advancedFilterCount()"
+        (clearAll)="clearFilters(true)"
+      >
+        <ng-template #dateFilters>
+          <app-period-filter
+            label="Data de cadastro"
+            inputId="created-period"
+            [from]="filters().createdFrom"
+            [to]="filters().createdTo"
+            (periodChange)="onCreatedPeriodChange($event)"
+          ></app-period-filter>
+        </ng-template>
+      </app-table-filter>
+    </div>
+
+    <app-active-filters
+      [chips]="chips()"
+      (remove)="removeChip($event)"
+      (clearAll)="clearFilters()"
+    ></app-active-filters>
+
+    <p-table
+      [value]="clients()"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="state().size"
+      [first]="first()"
+      [totalRecords]="totalRecords()"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [sortField]="state().sort.field"
+      [sortOrder]="sortOrder()"
+      (onLazyLoad)="onTableLazyLoad($event)"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} clientes"
+      styleClass="p-datatable-sm"
+      class="client-table"
+    >
+      <ng-template pTemplate="header"
+        ><tr>
+          <th pSortableColumn="name">
+            Nome <p-sortIcon field="name"></p-sortIcon>
+          </th>
+          <th pSortableColumn="documentNumber">
+            CPF/CNPJ <p-sortIcon field="documentNumber"></p-sortIcon>
+          </th>
+          <th pSortableColumn="phone">
+            Telefone <p-sortIcon field="phone"></p-sortIcon>
+          </th>
+          <th pSortableColumn="city">
+            Cidade <p-sortIcon field="city"></p-sortIcon>
+          </th>
+          <th>Veículos</th>
+          <th pSortableColumn="active">
+            Status <p-sortIcon field="active"></p-sortIcon>
+          </th>
+          <th pSortableColumn="createdAt">
+            Cadastro <p-sortIcon field="createdAt"></p-sortIcon>
+          </th>
+          <th style="width: 120px">Ações</th>
+        </tr></ng-template
+      >
+      <ng-template pTemplate="body" let-client>
+        <tr>
+          <td>
+            <span class="font-bold">{{ client.name }}</span>
+            @if (client.email) {
+              <br /><small class="text-muted">{{ client.email }}</small>
+            }
+          </td>
+          <td>{{ client.documentNumber ? formatDocument(client.documentNumber) : "-" }}</td>
+          <td>{{ client.phone || "-" }}</td>
+          <td>{{ client.city ? client.city + "/" + client.state : "-" }}</td>
+          <td>
+            <span class="count-badge badge-primary">{{
+              client.totalVehicles || 0
+            }}</span>
+          </td>
+          <td>
+            <p-tag
+              [value]="client.active ? 'Ativo' : 'Inativo'"
+              [severity]="client.active ? 'success' : 'danger'"
+            ></p-tag>
+          </td>
+          <td>{{ (client.createdAt | date: "dd/MM/yyyy") || "-" }}</td>
+          <td>
+            <app-table-actions
+              [editRoute]="permissions.can().editRegistry ? '/clients' : ''"
+              [showAction]="permissions.can().editRegistry"
+              [id]="client.id"
+              [isActive]="client.active"
+              (action)="confirmToggleStatus(client)"
+            ></app-table-actions>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"
+        ><tr>
+          <td colspan="8" class="text-center">
+            <div class="empty-state">
+              <i class="pi pi-users"></i>
+              <p>Nenhum cliente encontrado</p>
+            </div>
+          </td>
+        </tr></ng-template
+      >
+    </p-table>
+  </div>
+</div>
+<p-confirmDialog> </p-confirmDialog>
+<p-toast></p-toast>

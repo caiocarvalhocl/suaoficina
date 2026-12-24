@@ -1,0 +1,52 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ isEditing() ? "Editar Fornecedor" : "Novo Fornecedor" }}</h1>
+    </div>
+    <button pButton routerLink="/suppliers" icon="pi pi-arrow-left" label="Voltar" class="p-button-outlined p-button-secondary p-button-sm"></button>
+  </div>
+  <div class="card form-card">
+    @if (loading()) {
+      <p-skeleton height="4rem"></p-skeleton>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <p>Não foi possível carregar o cadastro</p>
+        <button pButton label="Tentar novamente" (click)="load()"></button>
+      </div>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <h5 class="section-title"><i class="pi pi-truck"></i> Dados do cadastro</h5>
+        <div class="formgrid grid">
+          <app-form-field label="Nome" inputId="name" [required]="true" colClass="col-12">
+            <input pInputText id="name" formControlName="name" maxlength="120" />
+          </app-form-field>
+          <app-form-field label="CPF/CNPJ" inputId="document" colClass="col-12">
+            <input pInputText id="document" formControlName="document" maxlength="18" (input)="formatDocumentInput($event)" />
+            @if (form.controls.document.touched && form.controls.document.invalid) {
+              <small class="p-error">CPF ou CNPJ inválido</small>
+            }
+          </app-form-field>
+          <app-form-field label="Telefone" inputId="phone" colClass="col-12">
+            <p-inputMask inputId="phone" formControlName="phone" [mask]="phoneMask" styleClass="w-full"></p-inputMask>
+
+          </app-form-field>
+          <app-form-field label="E-mail" inputId="email" colClass="col-12">
+            <input pInputText id="email" formControlName="email" maxlength="150" type="email" />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <small class="p-error">E-mail inválido</small>
+            }
+          </app-form-field>
+          <app-form-field label="Observações" inputId="notes" colClass="col-12">
+            <textarea pInputTextarea id="notes" formControlName="notes" maxlength="500" rows="3"></textarea>
+
+          </app-form-field>
+        </div>
+        <div class="form-actions">
+          <button pButton type="button" label="Cancelar" class="p-button-text p-button-secondary" routerLink="/suppliers"></button>
+          <button pButton type="submit" [label]="isEditing() ? 'Atualizar' : 'Salvar'" icon="pi pi-check" [loading]="saving()" [disabled]="form.invalid || saving()" class="p-button-primary px-4"></button>
+        </div>
+      </form>
+    }
+  </div>
+</div>
+<p-toast></p-toast>

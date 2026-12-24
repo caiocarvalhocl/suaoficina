@@ -1,0 +1,14 @@
+.criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.client-phone {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.row-actions {
+  flex-wrap: nowrap;
+}

@@ -1,0 +1,88 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Agenda de entregas</h1>
+      <p class="text-muted">Acompanhe as previsões de entrega da oficina</p>
+    </div>
+    <div class="view-switch" role="group" aria-label="Visualização da agenda">
+      <button pButton type="button" label="Semana" [class.p-button-text]="view() !== 'week'" [attr.aria-pressed]="view() === 'week'" (click)="setView('week')"></button>
+      <button pButton type="button" label="Dia" [class.p-button-text]="view() !== 'day'" [attr.aria-pressed]="view() === 'day'" (click)="setView('day')"></button>
+    </div>
+  </div>
+  <div class="card agenda-toolbar">
+    <button pButton type="button" icon="pi pi-chevron-left" aria-label="Período anterior" (click)="move(-1)"></button>
+    <strong>{{ period().from | date: "dd/MM/yyyy" }} @if (view() === "week") { – {{ period().to | date: "dd/MM/yyyy" }} }</strong>
+    <button pButton type="button" icon="pi pi-chevron-right" aria-label="Próximo período" (click)="move(1)"></button>
+    <button pButton type="button" label="Hoje" class="p-button-outlined" (click)="goToday()"></button>
+    <label for="agenda-date">{{ view() === "week" ? "Selecionar semana" : "Selecionar dia" }}</label>
+    <input id="agenda-date" type="date" class="p-inputtext" [value]="selectedDate()" (change)="selectDate(dateInput.value)" #dateInput />
+  </div>
+  @if (loading()) {
+    <div class="agenda-grid" [class.single-day]="view() === 'day'" role="status" aria-label="Carregando agenda">
+      @for (day of skeletonDays(); track day) {
+        <div class="day-column"><p-skeleton height="32px"></p-skeleton><p-skeleton height="144px"></p-skeleton></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="card empty-state" role="status">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <p>Não foi possível carregar a agenda.</p>
+      <button pButton type="button" label="Tentar novamente" (click)="reload()"></button>
+    </div>
+  }
+  @if (data(); as agenda) {
+    @if (agenda.overdue.length) {
+      <section class="card overdue" aria-labelledby="overdue-title">
+        <h2 id="overdue-title"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Atrasadas ({{ agenda.overdueTotal }})</h2>
+        <div class="overdue-grid">
+          @for (order of agenda.overdue; track order.id) {
+            <ng-container *ngTemplateOutlet="orderCard; context: { $implicit: order, overdue: true }"></ng-container>
+          }
+        </div>
+      </section>
+    }
+    @if (agenda.unscheduledCount > 0) {
+      <div class="card unscheduled">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>{{ agenda.unscheduledCount }} OS em andamento sem previsão de entrega.</span>
+        <a routerLink="/service-orders" [queryParams]="{ view: 'active' }">Ver OS em andamento</a>
+      </div>
+    }
+    @if (empty()) {
+      <p class="text-muted" role="status">Nenhuma entrega prevista neste período.</p>
+    }
+    <div class="agenda-grid" [class.single-day]="view() === 'day'">
+      @for (day of agenda.days; track day.date) {
+        <section class="day-column" [class.today]="day.date === today()" [attr.aria-label]="day.date | date: 'EEEE, dd/MM/yyyy'">
+          <header class="day-header">
+            <h2>{{ day.date | date: "EEEE" }}</h2>
+            <span>{{ day.date | date: "dd/MM" }} @if (day.date === today()) { · Hoje }</span>
+            <span class="day-count">{{ day.orders.length }} OS</span>
+          </header>
+          @for (order of day.orders; track order.id) {
+            <ng-container *ngTemplateOutlet="orderCard; context: { $implicit: order, overdue: false }"></ng-container>
+          } @empty {
+            <p class="text-muted day-empty">Sem entregas previstas</p>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<ng-template #orderCard let-order let-overdue="overdue">
+  <a class="order-card" [routerLink]="['/service-orders', order.id]">
+    <strong>{{ order.expectedDeliveryAt | date: (overdue ? "dd/MM/yyyy HH:mm" : "HH:mm") }} · OS #{{ order.id }}</strong>
+    <span class="plate">{{ order.vehiclePlate }}</span>
+    <span>{{ order.vehicleModel }}</span>
+    <span>{{ order.clientName }}</span>
+    <small class="text-muted">Responsável: {{ order.responsibleName || "—" }}</small>
+    <app-service-order-status-tag [status]="order.status"></app-service-order-status-tag>
+    @if (order.reportedProblem) {
+      <small class="problem">{{ order.reportedProblem }}</small>
+    }
+    @if (order.totalAmount !== null && order.totalAmount !== undefined) {
+      <strong>{{ order.totalAmount | currency: "BRL" }}</strong>
+    }
+  </a>
+</ng-template>

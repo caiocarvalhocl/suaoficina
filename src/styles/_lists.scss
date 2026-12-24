@@ -1,0 +1,304 @@
+// =============================================
+// PAGE LAYOUT (shared by lists and forms)
+// =============================================
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+
+  &.wide {
+    max-width: 1400px;
+  }
+
+  &.narrow {
+    max-width: 960px;
+  }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 0.25rem;
+  }
+  p {
+    color: var(--text-color-secondary);
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .header-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .header-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .status-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+}
+
+// =============================================
+// TABLE HEADER / FILTERS
+// =============================================
+.table-header {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+// =============================================
+// NEW BUTTON (link as button)
+// =============================================
+.btn-new {
+  text-decoration: none;
+
+  .btn-text {
+    margin-left: 0.5rem;
+  }
+}
+
+// =============================================
+// TABLE TWEAKS
+// =============================================
+.p-tag {
+  padding: 0.25rem 0.5rem;
+}
+
+// =============================================
+// ROW STATES
+// =============================================
+.inactive-row {
+  opacity: 0.55;
+  background-color: var(--surface-ground) !important;
+
+  &:hover {
+    background-color: var(--surface-hover) !important;
+  }
+}
+
+.low-stock-row {
+  background-color: var(--warning-50) !important;
+
+  &:hover {
+    background-color: var(--notice-bg) !important;
+  }
+}
+
+// =============================================
+// ACTION BUTTONS (legacy — prefer TableActionsComponent)
+// =============================================
+.action-buttons {
+  display: flex;
+  gap: 0.25rem;
+  max-width: max-content;
+}
+
+.actions-container {
+  display: flex;
+  gap: 0.25rem;
+}
+
+// =============================================
+// EMPTY STATE
+// =============================================
+.empty-state {
+  padding: 3rem;
+  text-align: center;
+
+  i {
+    font-size: 3rem;
+    color: var(--text-color-secondary);
+    margin-bottom: 1rem;
+  }
+
+  p {
+    color: var(--text-color-secondary);
+    margin-bottom: 1rem;
+  }
+}
+
+// =============================================
+// BADGES (count circles)
+// =============================================
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.875rem;
+
+  &.badge-primary {
+    background: var(--primary-100, #e0e7ff);
+    color: var(--primary-700, #4f46e5);
+  }
+
+  &.badge-warning {
+    background: var(--notice-bg);
+    color: var(--notice-text);
+  }
+}
+
+// =============================================
+// SPECIAL ELEMENTS
+// =============================================
+.placa-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background: var(--surface-ground);
+  border: 2px solid var(--surface-border);
+  border-radius: 4px;
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 1px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-color) 0%,
+    var(--primary-dark) 100%
+  );
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.low-stock-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  i {
+    font-size: 1rem;
+  }
+}
+
+.product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+
+  small {
+    font-family: monospace;
+  }
+}
+
+.stock-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .text-warning {
+    color: #d97706;
+  }
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+}
+
+.filter-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+}
+
+// =============================================
+// RESPONSIVE
+// =============================================
+@media (max-width: 768px) {
+  .table-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.panel-body {
+  .filter-field {
+    label {
+      line-height: 1.25rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .p-dropdown,
+    .p-calendar,
+    .p-autocomplete,
+    .p-inputtext,
+    .p-datepicker-trigger,
+    .p-autocomplete-dropdown {
+      height: 2.5rem;
+    }
+
+    .p-calendar,
+    .p-autocomplete {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .p-calendar .p-inputtext,
+    .p-autocomplete .p-inputtext {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .p-dropdown-label {
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+  }
+}

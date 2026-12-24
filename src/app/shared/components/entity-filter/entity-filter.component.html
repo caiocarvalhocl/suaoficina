@@ -1,0 +1,18 @@
+<div class="filter-field">
+  <label [for]="inputId">{{ label }}</label>
+  <p-autoComplete
+    [inputId]="inputId"
+    [ngModel]="value"
+    (ngModelChange)="onValueChange($event)"
+    [suggestions]="lookup.suggestions()"
+    (completeMethod)="onComplete($event)"
+    [delay]="0"
+    field="label"
+    [placeholder]="placeholder"
+    [dropdown]="true"
+    [forceSelection]="true"
+    [disabled]="disabled"
+    emptyMessage="Nenhum resultado encontrado"
+    styleClass="w-full"
+  ></p-autoComplete>
+</div>

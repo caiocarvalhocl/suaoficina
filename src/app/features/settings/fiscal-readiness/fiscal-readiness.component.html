@@ -1,0 +1,62 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Prontidão fiscal</h1>
+      <p class="text-muted">Acompanhe o preenchimento dos dados fiscais.</p>
+    </div>
+  </div>
+  @if (loading()) {
+    <p role="status">Carregando prontidão fiscal...</p>
+  } @else if (failed()) {
+    <p role="alert">Não foi possível carregar a prontidão fiscal.</p>
+    <button pButton type="button" label="Tentar novamente" icon="pi pi-refresh" (click)="load()"></button>
+  } @else {
+    @if (data(); as result) {
+      @if (result.workshop.ready && result.products.ready === result.products.total && result.clients.ready === result.clients.total) {
+      <div role="status" class="card"><p-tag severity="success" value="Todos os dados fiscais estão prontos."></p-tag></div>
+    }
+    <div class="card">
+      <h2>Oficina</h2>
+      <p-tag [value]="result.workshop.ready ? 'Pronta' : 'Pendente'" [severity]="result.workshop.ready ? 'success' : 'warning'"></p-tag>
+      @if (!result.workshop.ready) {
+        <ul>
+          @for (field of result.workshop.missing; track field) {
+            <li>{{ field }}</li>
+          }
+        </ul>
+        <a pButton routerLink="/settings/workshop" label="Completar dados da oficina"></a>
+      }
+    </div>
+    @for (registry of [{ title: 'Produtos', route: '/products', data: result.products }, { title: 'Clientes', route: '/clients', data: result.clients }]; track registry.route) {
+      <div class="card">
+        <h2>{{ registry.title }}</h2>
+        <p>{{ registry.data.ready }} de {{ registry.data.total }} prontos</p>
+        @if (registry.data.total - registry.data.ready > registry.data.missing.length) {
+          <p class="text-muted">Exibindo {{ registry.data.missing.length }} pendências.</p>
+        }
+        <p-table [value]="registry.data.missing" [paginator]="registry.data.missing.length > 10" [rows]="10" responsiveLayout="scroll">
+          <ng-template pTemplate="header">
+            <tr><th>Nome</th><th>Campos faltantes</th><th>Ações</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>
+                <div class="tag-list">
+                  @for (field of row.fields; track field) {
+                    <p-tag [value]="field" severity="warning"></p-tag>
+                  }
+                </div>
+              </td>
+              <td><a pButton [routerLink]="[registry.route, row.id]" label="Editar" class="p-button-outlined p-button-sm"></a></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="3">Nenhum cadastro pendente.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+    }
+  }
+</div>

@@ -1,0 +1,114 @@
+<article class="print-document" [class.cancelled]="cancelled">
+  @if (cancelled) {
+    <p class="cancelled-stamp" role="status">Cancelada</p>
+  }
+
+  <header class="document-header">
+    <app-workshop-header [workshop]="workshop()"></app-workshop-header>
+    <div class="order-id">
+      <h2>Ordem de Serviço #{{ order().id }}</h2>
+      <p>Situação: <strong>{{ statusLabel }}</strong></p>
+      <p>Abertura: {{ order().createdAt | date: "dd/MM/yyyy HH:mm" }}</p>
+      @if (order().completedAt) {
+        <p>Conclusão: {{ order().completedAt | date: "dd/MM/yyyy HH:mm" }}</p>
+      }
+    </div>
+  </header>
+
+  <section class="parties" aria-label="Cliente e veículo">
+    <div>
+      <h3>Cliente</h3>
+      <p>{{ order().clientName }}</p>
+    </div>
+    <div>
+      <h3>Veículo</h3>
+      <p>{{ order().vehiclePlate }} {{ order().vehicleModel }}</p>
+      @if (order().entryMileage !== null && order().entryMileage !== undefined) {
+        <p>Quilometragem de entrada: {{ order().entryMileage | number: "1.0-0" }} km</p>
+      }
+    </div>
+  </section>
+
+  @if (order().reportedProblem || order().fuelLevel || order().accessories || order().expectedDeliveryAt) {
+    <section class="checklist">
+      <h3>Entrada da moto</h3>
+      @if (order().reportedProblem) { <p>Defeito relatado: {{ order().reportedProblem }}</p> }
+      @if (order().fuelLevel; as level) { <p>Nível de combustível: {{ fuelLevels[level] }}</p> }
+      @if (order().accessories) { <p>Acessórios: {{ order().accessories }}</p> }
+      @if (order().expectedDeliveryAt) { <p>Previsão de entrega: {{ order().expectedDeliveryAt | date:"dd/MM/yyyy HH:mm" }}</p> }
+    </section>
+  }
+
+  <section aria-label="Itens da ordem de serviço">
+    <table class="items">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Descrição</th>
+          <th class="number">Qtd</th>
+          <th class="number">Valor unit.</th>
+          <th class="number">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of items; track $index) {
+          <tr>
+            <td>{{ itemTypeLabel(item) }}</td>
+            <td>{{ item.description }}
+              @if (item.pendingApproval) {
+                <br /><strong>Aguardando aprovação</strong>
+              }
+            </td>
+            <td class="number">{{ item.quantity }}</td>
+            <td class="number">{{ item.unitPrice | currency: "BRL" }}</td>
+            <td class="number">{{ itemTotal(item) | currency: "BRL" }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">Nenhum item registrado</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="totals" aria-label="Totais">
+    <dl>
+      <div>
+        <dt>Subtotal</dt>
+        <dd>{{ subtotal | currency: "BRL" }}</dd>
+      </div>
+      @if (order().discountAmount) {
+        <div>
+          <dt>Desconto</dt>
+          <dd>-{{ order().discountAmount | currency: "BRL" }}</dd>
+        </div>
+      }
+      @if (order().hasPendingAddendum) {
+        <div>
+          <dt>Subtotal dos itens já aprovados</dt>
+          <dd>{{ subtotal - (order().pendingAddendumTotal ?? 0) | currency: "BRL" }}</dd>
+        </div>
+        <div>
+          <dt>Aditivo aguardando aprovação</dt>
+          <dd>{{ order().pendingAddendumTotal | currency: "BRL" }}</dd>
+        </div>
+      }
+      <div class="grand-total">
+        <dt>{{ order().hasPendingAddendum ? "Total com aditivo pendente" : "Total" }}</dt>
+        <dd>{{ order().totalAmount | currency: "BRL" }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if ((order().warrantyDays !== null && order().warrantyDays !== undefined) || order().warrantyTerms) {
+    <section class="checklist">
+      @if ((order().warrantyDays !== null && order().warrantyDays !== undefined)) { <h3>Garantia de {{ order().warrantyDays }} dias</h3> }
+      @if (order().warrantyTerms) { <p>{{ order().warrantyTerms }}</p> }
+    </section>
+  }
+  <section class="signature">
+    <div>Assinatura do cliente</div>
+    <div>Data: ____/____/________</div>
+  </section>
+</article>

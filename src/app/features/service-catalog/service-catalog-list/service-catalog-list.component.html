@@ -1,0 +1,59 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <div>
+      <h1>Serviços</h1>
+      <p class="text-muted">Gerencie o cadastro de serviços</p>
+    </div>
+    @if (permissions.can().manageServiceCatalog) {
+      <a routerLink="/service-catalog/new" pButton icon="pi pi-plus" class="btn-new">
+        <span class="btn-text">Novo Serviço</span>
+      </a>
+    }
+  </div>
+  <div class="card">
+    <div class="table-header">
+      <app-table-filter placeholder="Buscar por nome" (filterChange)="onFilter($event)"></app-table-filter>
+    </div>
+    @if (loading()) {
+      <p-skeleton height="4rem" styleClass="mb-2"></p-skeleton>
+    }
+    @if (failed()) {
+      <div class="empty-state">
+        <i class="pi pi-exclamation-triangle"></i>
+        <p>Não foi possível carregar serviços</p>
+        <button pButton label="Tentar novamente" (click)="load({ first: first(), rows: rows() })"></button>
+      </div>
+    } @else {
+      <p-table [value]="items()" [loading]="loading()" [paginator]="true" [rows]="rows()"
+        [first]="first()" [totalRecords]="totalRecords()" [lazy]="true" [lazyLoadOnInit]="false" (onLazyLoad)="load($event)"
+        [showCurrentPageReport]="true" currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Nome</th>
+            <th>Descrição</th>
+            <th>Preço padrão (R$)</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-item>
+          <tr [class.inactive-row]="!item.active">
+            <td class="font-bold">{{ item.name }}</td>
+            <td>{{ item.description || "-" }}</td>
+            <td>{{ item.defaultPrice | currency: "BRL" }}</td>
+            <td><p-tag [value]="item.active ? 'Ativo' : 'Inativo'" [severity]="item.active ? 'success' : 'danger'"></p-tag></td>
+            <td>
+              <app-table-actions [editRoute]="'/service-catalog'" [id]="item.id" [isActive]="item.active"
+                [showAction]="permissions.can().manageServiceCatalog" (action)="confirmToggleStatus(item)"></app-table-actions>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr><td colspan="5" class="text-center"><div class="empty-state"><i class="pi pi-list"></i><p>Nenhum registro encontrado</p></div></td></tr>
+        </ng-template>
+      </p-table>
+    }
+  </div>
+</div>
+<p-confirmDialog></p-confirmDialog>
+<p-toast></p-toast>

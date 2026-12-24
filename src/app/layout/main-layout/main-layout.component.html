@@ -1,0 +1,173 @@
+<div
+  class="layout-wrapper"
+  [class.sidebar-collapsed]="collapsed && !isMobile"
+  [class.sidebar-mobile-open]="mobileOpen"
+>
+
+  <aside class="app-sidebar">
+    <div class="sidebar-brand">
+      <a routerLink="/dashboard" class="brand-link" (click)="closeMobile()">
+        <span class="brand-mark"><i class="pi pi-wrench"></i></span>
+        <span class="brand-text">
+          <span class="brand-prefix">Sua</span><span class="brand-name">Oficina</span>
+        </span>
+      </a>
+      <button
+        class="sidebar-collapse-btn"
+        type="button"
+        (click)="toggleSidebar()"
+        aria-label="Recolher menu"
+      >
+        <i class="pi" [ngClass]="isMobile ? 'pi-times' : 'pi-angle-left'"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Menu principal">
+      <ng-template #navLink let-item>
+        <a
+          [routerLink]="item.routerLink"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          class="nav-item"
+          (click)="closeMobile()"
+          [attr.aria-label]="item.label"
+          [pTooltip]="collapsed && !isMobile ? item.label : ''"
+          tooltipPosition="right"
+        >
+          <i [class]="item.icon" aria-hidden="true"></i>
+          @if (!collapsed || isMobile) {
+            <span class="nav-label">{{ item.label }}</span>
+          }
+        </a>
+      </ng-template>
+      <ul>
+        <li>
+          <ng-container *ngTemplateOutlet="navLink; context: { $implicit: dashboard }"></ng-container>
+        </li>
+        @for (group of visibleGroups(); track group.id) {
+          @if (collapsed && !isMobile) {
+            @for (item of group.children; track item.routerLink; let first = $first) {
+              <li [class.nav-divider]="first">
+                <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }"></ng-container>
+              </li>
+            }
+          } @else {
+            <li>
+              <button
+                type="button"
+                class="nav-group-toggle"
+                [attr.aria-expanded]="isGroupOpen(group)"
+                [attr.aria-controls]="'nav-group-' + group.id"
+                (click)="toggleGroup(group)"
+              >
+                <i [class]="group.icon" aria-hidden="true"></i>
+                <span class="nav-label">{{ group.label }}</span>
+                <i class="pi pi-chevron-down group-chevron" aria-hidden="true"></i>
+              </button>
+              <div class="nav-group-content" [class.open]="isGroupOpen(group)" [attr.inert]="isGroupOpen(group) ? null : ''">
+                <ul [id]="'nav-group-' + group.id">
+                  @for (item of group.children; track item.routerLink) {
+                    <li>
+                      <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }"></ng-container>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </li>
+          }
+        }
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div
+        class="sidebar-user"
+        role="button"
+        tabindex="0"
+        (click)="toggleSidebarMenu($event)"
+        (keydown.enter)="toggleSidebarMenu($event)"
+      >
+        <p-avatar
+          [label]="avatar.photo() ? undefined : authService.currentUser()?.name?.charAt(0)"
+          [image]="avatar.photo()"
+          shape="circle"
+          styleClass="sidebar-avatar"
+        ></p-avatar>
+        <div class="sidebar-user-info">
+          <span class="sidebar-user-name">{{
+            authService.currentUser()?.name
+          }}</span>
+          <span class="sidebar-user-email">{{
+            authService.currentUser()?.email
+          }}</span>
+        </div>
+        <i class="pi pi-ellipsis-v"></i>
+      </div>
+
+      <p-menu
+        #menu
+        [model]="userMenuItems"
+        [popup]="true"
+        styleClass="user-menu"
+      >
+        <ng-template pTemplate="start">
+          <div class="user-menu-header">
+            <span class="user-menu-name">{{
+              authService.currentUser()?.name
+            }}</span>
+            <span class="user-menu-email">{{
+              authService.currentUser()?.email
+            }}</span>
+          </div>
+        </ng-template>
+      </p-menu>
+    </div>
+  </aside>
+
+  <div
+    class="sidebar-overlay"
+    role="presentation"
+    (click)="closeMobile()"
+  ></div>
+
+  <div class="layout-content">
+    <header class="layout-topbar">
+      <button
+        class="topbar-toggle"
+        type="button"
+        (click)="toggleSidebar()"
+        aria-label="Abrir menu"
+      >
+        <i class="pi pi-bars"></i>
+      </button>
+
+      <div class="topbar-end">
+        <button
+          class="theme-toggle"
+          type="button"
+          (click)="theme.toggle()"
+          [attr.aria-label]="theme.dark() ? 'Usar tema claro' : 'Usar tema escuro'"
+        >
+          <i class="pi" [ngClass]="theme.dark() ? 'pi-sun' : 'pi-moon'"></i>
+        </button>
+        <div class="topbar-user">
+          <span class="topbar-user-name">{{
+            authService.currentUser()?.name
+          }}</span>
+          <p-avatar
+            [label]="avatar.photo() ? undefined : authService.currentUser()?.name?.charAt(0)"
+            [image]="avatar.photo()"
+            shape="circle"
+            styleClass="topbar-avatar"
+          ></p-avatar>
+        </div>
+      </div>
+    </header>
+
+    <app-demo-banner></app-demo-banner>
+
+    <main class="layout-main">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

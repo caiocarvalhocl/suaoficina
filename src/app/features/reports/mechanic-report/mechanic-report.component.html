@@ -1,0 +1,153 @@
+<div class="page-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Produtividade</h1>
+      <p class="text-muted">
+        Ordens de serviço concluídas por mecânico no período
+      </p>
+    </div>
+    <div class="header-actions no-print">
+      <app-export-button [request]="exportCsv" [disabled]="!report() || loading()"></app-export-button>
+      <button pButton type="button" class="p-button-secondary p-button-outlined" icon="pi pi-print" label="Imprimir / PDF" aria-label="Imprimir / PDF" [disabled]="!report() || loading()" (click)="printService.print()"></button>
+    </div>
+  </div>
+
+  <div class="card period-card no-print">
+    <form
+      class="period-form"
+      [formGroup]="form"
+      (ngSubmit)="apply()"
+      novalidate
+    >
+      <div class="filter-bar period-fields">
+        <div class="filter-field period-field">
+          <label for="startDate">Data inicial</label>
+          <input
+            pInputText
+            id="startDate"
+            type="date"
+            formControlName="startDate"
+            [attr.aria-invalid]="
+              showsRequired('startDate') || showsStartAfterEnd()
+            "
+            aria-describedby="period-errors"
+          />
+        </div>
+        <div class="filter-field period-field">
+          <label for="endDate">Data final</label>
+          <input
+            pInputText
+            id="endDate"
+            type="date"
+            formControlName="endDate"
+            [attr.aria-invalid]="
+              showsRequired('endDate') || showsStartAfterEnd()
+            "
+            aria-describedby="period-errors"
+          />
+        </div>
+        <button
+          pButton
+          type="submit"
+          icon="pi pi-search"
+          label="Aplicar"
+          [disabled]="loading()"
+        ></button>
+      </div>
+
+      <div id="period-errors" class="period-errors" role="alert">
+        @if (showsRequired("startDate")) {
+          <small class="field-error">Informe a data inicial</small>
+        }
+        @if (showsRequired("endDate")) {
+          <small class="field-error">Informe a data final</small>
+        }
+        @if (showsStartAfterEnd()) {
+          <small class="field-error">{{ startAfterEndMessage }}</small>
+        }
+      </div>
+
+      <div class="period-presets" role="group" aria-label="Atalhos de período">
+        @for (preset of presets; track preset.id) {
+          <button
+            pButton
+            type="button"
+            class="p-button-sm"
+            [class.p-button-outlined]="activePreset() !== preset.id"
+            [attr.aria-pressed]="activePreset() === preset.id"
+            [label]="preset.label"
+            (click)="selectPreset(preset.id)"
+          ></button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <div class="results" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p class="state-message" role="status">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        Carregando produtividade...
+      </p>
+    } @else {
+      @if (errorMessage(); as message) {
+        <div class="state-error" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <p>{{ message }}</p>
+          <button
+            pButton
+            type="button"
+            class="p-button-outlined p-button-sm"
+            icon="pi pi-refresh"
+            label="Tentar novamente"
+            (click)="reload()"
+          ></button>
+        </div>
+      }
+      @if (report(); as data) {
+        <app-workshop-header class="report-print-header" [workshop]="workshop()"></app-workshop-header>
+        <h2 class="period-title">{{ data.from | date:"dd/MM/yyyy" }} a {{ data.to | date:"dd/MM/yyyy" }}</h2>
+        <dl class="summary-grid">
+          <div class="metric summary-card"><dt>OS concluídas</dt><dd class="metric-value">{{ data.totals.completedOrders }}</dd></div>
+          <div class="metric summary-card"><dt>Tempo médio</dt><dd class="metric-value">{{ duration(data.totals.averageCompletionHours) }}</dd></div>
+          @for (column of monetaryColumns(); track column.key) {
+            <div class="metric summary-card"><dt>{{ column.label }}</dt><dd class="metric-value">{{ data.totals[column.key] | currency:"BRL" }}</dd></div>
+          }
+        </dl>
+        @if (!data.mechanics.length) {
+          <p class="state-message empty" role="status">Nenhuma ordem de serviço concluída neste período.</p>
+        } @else {
+          <div class="card mechanic-table">
+            <table>
+              <thead><tr><th>Mecânico</th><th>OS concluídas</th>
+                @for (column of monetaryColumns(); track column.key) { <th>{{ column.label }}</th> }
+                @if (showCommission()) { <th>Comissão (%)</th><th>Comissão (R$)</th> }
+                <th>Tempo médio</th>
+              </tr></thead>
+              <tbody>
+                @for (row of data.mechanics; track row.mechanicId) {
+                  <tr>
+                    <td>{{ row.mechanicName }}</td>
+                    <td>{{ row.completedOrders }} ({{ share(row) | number:"1.0-1" }}%)
+                      <div class="bar" aria-hidden="true"><span class="bar-primary" [style.width.%]="share(row)"></span></div>
+                    </td>
+                    @for (column of monetaryColumns(); track column.key) { <td>{{ row[column.key] | currency:"BRL" }}
+                    @if (column.key === "totalRevenue") {
+                      <div class="bar" aria-hidden="true"><span class="bar-primary" [style.width.%]="revenueShare(row)"></span></div>
+                    }
+                  </td> }
+                    @if (showCommission()) {
+                      <td>{{ row.commissionPercent === null || row.commissionPercent === undefined ? "varia" : (row.commissionPercent | number:"1.0-2") }}</td>
+                      <td>{{ (row.commissionAmount | currency:"BRL") ?? "—" }}</td>
+                    }
+                    <td>{{ duration(row.averageCompletionHours) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </div>
+</div>

@@ -1,0 +1,250 @@
+<div class="page-container narrow">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ isEditing() ? "Editar Veículo" : "Novo Veículo" }}</h1>
+      <p class="text-muted">
+        {{
+          isEditing()
+            ? "Gerencie os dados do veículo abaixo"
+            : "Cadastre um novo veículo na frota"
+        }}
+      </p>
+    </div>
+    <button
+      pButton
+      routerLink="/vehicles"
+      icon="pi pi-arrow-left"
+      label="Voltar"
+      class="p-button-outlined p-button-secondary p-button-sm"
+    ></button>
+  </div>
+
+  <div class="card form-card">
+    <form (ngSubmit)="onSubmit()" #vehicleForm="ngForm">
+      <h5 class="section-title"><i class="pi pi-user"></i> Proprietário</h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Cliente Responsável"
+          inputId="client"
+          icon="pi pi-search"
+          [required]="true"
+          colClass="col-12"
+        >
+          <p-autoComplete
+            inputId="client"
+            [(ngModel)]="selectedClient"
+            name="client"
+            [suggestions]="clientLookup.suggestions()"
+            (completeMethod)="searchClients($event)"
+            [delay]="0"
+            (onSelect)="onClientSelect($event)"
+            field="name"
+            [dropdown]="true"
+            placeholder="Digite para buscar o cliente..."
+            styleClass="w-full"
+            required
+          ></p-autoComplete>
+        </app-form-field>
+      </div>
+
+      <h5 class="section-title"><i class="pi pi-car"></i> Identificação</h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Placa"
+          inputId="licensePlate"
+          icon="pi pi-id-card"
+          colClass="md:col-3"
+          [errorMessage]="
+            licensePlateModel.invalid &&
+            (licensePlateModel.dirty || licensePlateModel.touched)
+              ? (licensePlateModel.errors?.['required']
+                  ? 'Placa é obrigatória'
+                  : 'Formato de placa inválido. Use ABC-1234 ou ABC1D23')
+              : ''
+          "
+        >
+          <input
+            pInputText
+            id="licensePlate"
+            [ngModel]="vehicle.licensePlate"
+            (ngModelChange)="onLicensePlateChange($event)"
+            name="licensePlate"
+            #licensePlateModel="ngModel"
+            required
+            [pattern]="licensePlatePattern"
+            placeholder="ABC-1234"
+            class="uppercase"
+          />
+        </app-form-field>
+
+        <app-form-field
+          label="Marca"
+          inputId="brand"
+          icon="pi pi-tag"
+          colClass="md:col-3"
+        >
+          <input
+            pInputText
+            id="brand"
+            [(ngModel)]="vehicle.brand"
+            name="brand"
+            required
+            placeholder="Ex: Toyota"
+            class="w-full"
+          />
+        </app-form-field>
+
+        <app-form-field label="Modelo" inputId="model" icon="pi pi-info-circle">
+          <input
+            pInputText
+            id="model"
+            [(ngModel)]="vehicle.model"
+            name="model"
+            required
+            placeholder="Ex: Corolla XEi"
+            class="w-full"
+          />
+        </app-form-field>
+
+        <app-form-field
+          label="Ano"
+          inputId="year"
+          icon="pi pi-calendar"
+          colClass="md:col-3"
+        >
+          <input
+            pInputText
+            id="year"
+            [(ngModel)]="vehicle.year"
+            name="year"
+            maxlength="4"
+            placeholder="Ex: 2023"
+          />
+        </app-form-field>
+
+        <app-form-field
+          label="Cor"
+          inputId="color"
+          icon="pi pi-palette"
+          colClass="md:col-3"
+        >
+          <input
+            pInputText
+            id="color"
+            [(ngModel)]="vehicle.color"
+            name="color"
+            placeholder="Ex: Prata"
+            class="w-full"
+          />
+        </app-form-field>
+
+        <app-form-field
+          label="Chassi"
+          inputId="chassisNumber"
+          icon="pi pi-bars"
+          colClass="md:col-3"
+        >
+          <input
+            pInputText
+            id="chassisNumber"
+            [(ngModel)]="vehicle.chassisNumber"
+            name="chassisNumber"
+            placeholder="Opcional"
+            class="w-full"
+          />
+        </app-form-field>
+
+        <app-form-field
+          label="KM Atual"
+          inputId="currentMileage"
+          icon="pi pi-compass"
+          colClass="md:col-3"
+        >
+          <p-inputNumber
+            inputId="currentMileage"
+            [(ngModel)]="vehicle.currentMileage"
+            name="currentMileage"
+            [useGrouping]="true"
+            locale="pt-BR"
+            placeholder="0"
+            styleClass="w-full"
+          ></p-inputNumber>
+        </app-form-field>
+      </div>
+
+      <h5 class="section-title">
+        <i class="pi pi-bell"></i> Lembrete de revisão
+      </h5>
+      <p class="text-muted mb-3">
+        Opcional. A revisão fica pendente quando o primeiro dos critérios
+        configurados for atingido, contado a partir da última ordem de serviço
+        concluída. Deixe em branco para não usar o critério.
+      </p>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Revisar a cada (meses)"
+          inputId="revisionIntervalMonths"
+          colClass="md:col-3"
+        >
+          <p-inputNumber
+            inputId="revisionIntervalMonths"
+            [(ngModel)]="vehicle.revisionIntervalMonths"
+            name="revisionIntervalMonths"
+            [min]="1"
+            [useGrouping]="false"
+            placeholder="Ex: 6"
+            styleClass="w-full"
+          ></p-inputNumber>
+        </app-form-field>
+
+        <app-form-field
+          label="Revisar a cada (km)"
+          inputId="revisionIntervalKm"
+          colClass="md:col-3"
+        >
+          <p-inputNumber
+            inputId="revisionIntervalKm"
+            [(ngModel)]="vehicle.revisionIntervalKm"
+            name="revisionIntervalKm"
+            [min]="1"
+            [useGrouping]="true"
+            locale="pt-BR"
+            placeholder="Ex: 3.000"
+            styleClass="w-full"
+          ></p-inputNumber>
+        </app-form-field>
+
+        <app-form-field label="Observações" inputId="notes" colClass="col-12">
+          <textarea
+            pInputTextarea
+            id="notes"
+            [(ngModel)]="vehicle.notes"
+            name="notes"
+            rows="3"
+            placeholder="Avarias, detalhes especiais..."
+          ></textarea>
+        </app-form-field>
+      </div>
+
+      <div class="form-actions">
+        <button
+          pButton
+          type="button"
+          label="Cancelar"
+          class="p-button-text p-button-secondary"
+          routerLink="/vehicles"
+        ></button>
+        <button
+          pButton
+          type="submit"
+          label="Salvar Veículo"
+          icon="pi pi-check"
+          [loading]="saving()"
+          [disabled]="!vehicleForm.valid"
+          class="p-button-primary px-4"
+        ></button>
+      </div>
+    </form>
+  </div>
+</div>
+<p-toast></p-toast>

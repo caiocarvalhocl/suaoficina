@@ -1,0 +1,227 @@
+<div class="page-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Meu Perfil</h1>
+      <p class="text-muted">Gerencie suas informações pessoais e segurança</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-container">
+      <div class="flex flex-column align-items-center gap-3">
+        <i
+          class="pi pi-spin pi-spinner text-primary"
+          style="font-size: 2.5rem"
+        ></i>
+        <span class="text-muted">Carregando perfil...</span>
+      </div>
+    </div>
+  } @else {
+    @if (permissions.can().manageTwoFactor && user.role === "ADMIN") {
+      <app-two-factor [enabled]="!!user.twoFactorEnabled" (enabledChange)="user.twoFactorEnabled = $event"></app-two-factor>
+    }
+    <div class="profile-grid">
+      <div class="card form-card">
+        <div class="profile-avatar-section">
+          <div class="avatar-circle">
+            @if (avatar.photo(); as photo) {
+              <img [src]="photo" alt="Sua foto de perfil" />
+            } @else {
+              {{ getUserInitials() }}
+            }
+          </div>
+          <div class="avatar-actions">
+            <button
+              pButton
+              type="button"
+              icon="pi pi-camera"
+              label="Alterar foto"
+              class="p-button-outlined p-button-sm"
+              (click)="photoInput.click()"
+            ></button>
+            @if (avatar.photo()) {
+              <button
+                pButton
+                type="button"
+                label="Remover"
+                class="p-button-text p-button-danger p-button-sm"
+                (click)="avatar.remove()"
+              ></button>
+            }
+            <input
+              #photoInput
+              type="file"
+              accept="image/*"
+              hidden
+              (change)="onPhotoSelected($event)"
+            />
+          </div>
+          <h2 class="mb-1 mt-3 font-bold">{{ user.name }}</h2>
+          <p-tag
+            [value]="getRoleLabel(user.role)"
+            [severity]="getRoleSeverity(user.role)"
+            styleClass="px-3"
+          ></p-tag>
+        </div>
+
+        <form (ngSubmit)="onSaveProfile()" #profileForm="ngForm">
+          <h5 class="section-title">
+            <i class="pi pi-id-card"></i> Dados Básicos
+          </h5>
+          <div class="formgrid grid">
+            <app-form-field
+              label="Nome Completo"
+              inputId="name"
+              icon="pi pi-user"
+              [required]="true"
+              colClass="col-12"
+            >
+              <input
+                pInputText
+                id="name"
+                [(ngModel)]="user.name"
+                name="name"
+                required
+                placeholder="Seu nome completo"
+              />
+            </app-form-field>
+
+            <app-form-field
+              label="Email"
+              inputId="email"
+              icon="pi pi-envelope"
+              [required]="true"
+              colClass="col-12"
+            >
+              <input
+                pInputText
+                id="email"
+                [(ngModel)]="user.email"
+                (ngModelChange)="emailPassword = ''; emailPasswordError.set(null)"
+                name="email"
+                type="email"
+              autocomplete="email"
+                required
+                placeholder="seu@email.com"
+              />
+            </app-form-field>
+            @if (emailChanged()) {
+              <app-form-field label="Senha atual" inputId="emailPassword"
+                [required]="true" [errorMessage]="emailPasswordError()" colClass="col-12">
+                <p-password inputId="emailPassword" name="emailPassword" autocomplete="current-password"
+                  [(ngModel)]="emailPassword" (ngModelChange)="emailPasswordError.set(null)"
+                  [toggleMask]="true" [feedback]="false" styleClass="w-full" required maxlength="128"></p-password>
+                <small class="text-muted">Informe sua senha atual para alterar o e-mail.</small>
+              </app-form-field>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button
+              pButton
+              type="submit"
+              label="Salvar Dados"
+              icon="pi pi-check"
+              class="p-button-primary w-full"
+              [loading]="savingProfile()"
+              [disabled]="!profileForm.valid"
+            ></button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card form-card">
+        <form (ngSubmit)="onChangePassword()" #passwordForm="ngForm">
+          <h5 class="section-title">
+            <i class="pi pi-shield"></i> Alterar Senha
+          </h5>
+          <p class="text-muted mb-3">
+            Escolha uma senha entre 10 e 72 caracteres, com no máximo 72 bytes, diferente da atual e do seu e-mail.
+          </p>
+
+          <div class="formgrid grid">
+            <app-form-field
+              label="Senha Atual"
+              inputId="currentPassword"
+              icon="pi pi-lock"
+              [required]="true"
+              colClass="col-12"
+            >
+              <p-password
+                inputId="currentPassword"
+                autocomplete="current-password"
+                [(ngModel)]="currentPassword"
+                name="currentPassword"
+                [toggleMask]="true"
+                [feedback]="false"
+                placeholder="••••••••"
+                styleClass="w-full"
+                required
+              ></p-password>
+            </app-form-field>
+          </div>
+
+          <p-divider align="center">
+            <span class="text-muted">Nova Senha</span>
+          </p-divider>
+
+          <div class="formgrid grid">
+            <app-form-field
+              label="Nova Senha"
+              inputId="newPassword"
+              icon="pi pi-key"
+              [required]="true"
+              colClass="col-12"
+            >
+              <p-password
+                inputId="newPassword"
+                autocomplete="new-password"
+                [(ngModel)]="newPassword"
+                name="newPassword"
+                [toggleMask]="true"
+                [feedback]="false"
+                placeholder="Mínimo 10 caracteres"
+                styleClass="w-full"
+                required
+                minlength="10"
+                maxlength="72"
+              ></p-password>
+            </app-form-field>
+
+            <app-form-field
+              label="Confirmar Nova Senha"
+              inputId="confirmPassword"
+              icon="pi pi-check-circle"
+              [required]="true"
+              colClass="col-12"
+            >
+              <p-password
+                inputId="confirmPassword"
+                autocomplete="new-password"
+                [(ngModel)]="confirmPassword"
+                name="confirmPassword"
+                [toggleMask]="true"
+                [feedback]="false"
+                placeholder="Repita a nova senha"
+                styleClass="w-full"
+                required
+              ></p-password>
+            </app-form-field>
+          </div>
+
+          <div class="form-actions">
+            <button
+              pButton
+              type="submit"
+              label="Atualizar Senha"
+              icon="pi pi-lock"
+              [loading]="savingPassword()"
+              class="p-button-outlined p-button-warning w-full"
+              [disabled]="!passwordForm.valid || !!passwordValidation() || newPassword !== confirmPassword"
+            ></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

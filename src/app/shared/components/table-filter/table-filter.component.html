@@ -1,0 +1,135 @@
+<div class="filter-container">
+  @if (showSearch) {
+  <span class="p-input-icon-left search-wrapper">
+    <i class="pi pi-search"></i>
+    <input
+      pInputText
+      [placeholder]="placeholder"
+      [(ngModel)]="searchTerm"
+      (ngModelChange)="onSearchChange($event)"
+      class="search-input"
+    />
+  </span>
+
+  }
+  @if (showStatus || advancedCount !== null) {
+    @if (advancedCount !== null) {
+      <button
+        #funnel
+        pButton
+        type="button"
+        icon="pi pi-filter"
+        class="p-button-outlined filter-button"
+        [class.has-filters]="activeFilterCount > 0"
+        [attr.aria-label]="filterLabel"
+        [attr.aria-expanded]="expanded"
+        [attr.aria-controls]="panelId"
+        (click)="expanded = !expanded"
+      >
+        @if (activeFilterCount > 0) {
+          <span class="filter-count" aria-hidden="true">{{ activeFilterCount }}</span>
+        }
+      </button>
+    } @else {
+      <button
+        pButton
+        type="button"
+        icon="pi pi-filter"
+        class="p-button-outlined filter-button"
+        [class.has-filters]="activeFilterCount > 0"
+        [attr.aria-label]="filterLabel"
+        aria-haspopup="dialog"
+        (click)="panel.toggle($event)"
+      ></button>
+
+      <p-overlayPanel #panel>
+        <div class="filter-panel">
+          <ng-container *ngTemplateOutlet="basicFilters"></ng-container>
+          <button
+            pButton
+            type="button"
+            label="Limpar filtros"
+            class="p-button-text p-button-sm"
+            [disabled]="activeFilterCount === 0"
+            (click)="clearFilters()"
+          ></button>
+        </div>
+      </p-overlayPanel>
+    }
+  }
+</div>
+
+@if (advancedCount !== null) {
+  <app-filter-panel [panelId]="panelId" [expanded]="expanded">
+    @if (showStatus || situationFilters) {
+      <div class="filter-row situation-row" role="group" aria-label="Situação">
+        @if (showStatus) {
+          <ng-container *ngTemplateOutlet="basicFilters"></ng-container>
+        }
+        <ng-container *ngTemplateOutlet="situationFilters ?? null"></ng-container>
+      </div>
+    }
+    @if (entityFilters) {
+      <div class="filter-row entity-row" role="group" aria-label="Entidades">
+        <ng-container *ngTemplateOutlet="entityFilters"></ng-container>
+      </div>
+    }
+    @if (dateFilters) {
+      <div class="filter-row date-row" role="group" aria-label="Períodos">
+        <ng-container *ngTemplateOutlet="dateFilters"></ng-container>
+      </div>
+    }
+    <div class="filters-footer">
+      <span aria-live="polite">{{ activeFilterCount }} {{ activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos' }}</span>
+      <div class="footer-actions">
+        <button
+          pButton
+          type="button"
+          label="Limpar filtros"
+          class="p-button-text p-button-sm"
+          [disabled]="activeFilterCount === 0"
+          (click)="clearAll.emit()"
+        ></button>
+        <button
+          pButton
+          type="button"
+          label="Fechar"
+          class="p-button-outlined p-button-sm"
+          (click)="closePanel()"
+        ></button>
+      </div>
+    </div>
+  </app-filter-panel>
+}
+
+<ng-template #basicFilters>
+  <div class="filter-field">
+    <label [for]="panelId + '-status'">Status</label>
+    <p-dropdown
+      [inputId]="panelId + '-status'"
+      [options]="statusOptions"
+      [(ngModel)]="selectedStatus"
+      (onChange)="emitFilter()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todos os Status"
+      ariaLabel="Status"
+      styleClass="w-full"
+    ></p-dropdown>
+  </div>
+  @if (hasSecondary) {
+    <div class="filter-field">
+      <label [for]="panelId + '-secondary'">{{ secondaryLabel }}</label>
+      <p-dropdown
+        [inputId]="panelId + '-secondary'"
+        [options]="secondaryOptions"
+        [(ngModel)]="selectedSecondary"
+        (onChange)="emitFilter()"
+        optionLabel="label"
+        optionValue="value"
+        [ariaLabel]="secondaryLabel"
+        styleClass="w-full"
+      ></p-dropdown>
+    </div>
+  }
+</ng-template>

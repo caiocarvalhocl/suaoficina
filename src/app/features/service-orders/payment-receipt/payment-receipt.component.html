@@ -1,0 +1,37 @@
+<div class="page-container narrow">
+  <div class="page-header no-print">
+    <a pButton [routerLink]="['/service-orders', orderId]" icon="pi pi-arrow-left" label="Voltar" class="p-button-outlined"></a>
+    @if (payment()) {
+      <button pButton type="button" icon="pi pi-print" label="Imprimir" (click)="print()"></button>
+    }
+  </div>
+  @if (loading()) {
+    <p role="status">Carregando recibo...</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (payment(); as receipt) {
+    <article class="receipt">
+      <header>
+        <app-workshop-header [workshop]="workshop()"></app-workshop-header>
+        <h2>RECIBO DE PAGAMENTO</h2>
+        <p>Recibo nº {{ receipt.id }} · OS #{{ order()?.id }}</p>
+      </header>
+      <dl>
+        <dt>Cliente</dt><dd>{{ order()?.clientName }}</dd>
+        <dt>Veículo</dt><dd>{{ order()?.vehicleModel }} · {{ order()?.vehiclePlate }}</dd>
+        <dt>Valor recebido</dt><dd class="amount">{{ receipt.amount | currency: "BRL" }}</dd>
+        <dt>Valor por extenso</dt><dd>{{ amountInWords(receipt.amount) }}</dd>
+        <dt>Forma de pagamento</dt><dd>{{ methodLabels[receipt.method] }}</dd>
+        <dt>Data e hora do pagamento</dt><dd>{{ receipt.paidAt | date: "dd/MM/yyyy HH:mm" }}</dd>
+        <dt>Recebido por</dt><dd>{{ receipt.userName }}</dd>
+        @if (receipt.notes) {
+          <dt>Observação</dt><dd>{{ receipt.notes }}</dd>
+        }
+      </dl>
+      <div class="signature">Assinatura do responsável</div>
+      <p class="notice">Documento sem valor fiscal.</p>
+    </article>
+  }
+</div>
+

@@ -1,0 +1,171 @@
+// Estilos específicos do Stock Movement.
+// Layout de página, card, section-title, form-actions e empty-state
+// são herdados de src/styles/_forms.scss e src/styles/_lists.scss.
+
+.content-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "product form"
+    "history history";
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 992px) {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "product"
+      "form"
+      "history";
+  }
+}
+
+.content-grid.history-only {
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "product"
+    "history";
+}
+
+// Posicionamento no grid. A classe fica no elemento <p-card> (item direto do
+// grid); o styleClass do PrimeNG vai para a div interna e não serve para isso.
+// min-width: 0 é necessário para o item do grid poder encolher abaixo da
+// largura mínima da tabela de histórico; sem isso, o overflow-x: auto do
+// wrapper da tabela não tem efeito e a página inteira estoura para o lado.
+.area-product {
+  grid-area: product;
+  min-width: 0;
+}
+.area-form {
+  grid-area: form;
+  min-width: 0;
+}
+.area-history {
+  grid-area: history;
+  min-width: 0;
+}
+
+:host ::ng-deep {
+  // Cards ocupam toda a altura da própria linha, alinhando as bases dos dois
+  // cards de cima em vez de deixar um deles "flutuando" mais curto.
+  .p-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  // Padding lateral simétrico é responsabilidade do body; o content do PrimeNG
+  // vem com padding: 1rem 0 (sem laterais) e é zerado aqui.
+  .p-card .p-card-body {
+    flex: 1 1 auto;
+    padding: 1.5rem;
+  }
+
+  .p-card .p-card-content {
+    padding: 0;
+  }
+
+  // Card de histórico: a tabela rola horizontalmente dentro do próprio card em
+  // telas estreitas em vez de vazar para fora do layout da página; o paginador
+  // fica fora do wrapper com scroll, então continua sempre visível.
+  .history-card .p-datatable-wrapper {
+    overflow-x: auto;
+  }
+
+  // Card de produto: os números ficam centralizados na altura disponível.
+  .product-card .p-card-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  // Card do formulário de movimentação.
+  .movement-form-card {
+    // Neutraliza a margem negativa do .grid do PrimeFlex, que empurrava campos
+    // e botão contra as bordas.
+    .formgrid.grid {
+      margin: 0;
+    }
+
+    // Separador do botão mais enxuto neste card compacto.
+    .form-actions {
+      margin-top: 1rem;
+      padding-top: 1rem;
+    }
+  }
+}
+
+// Header do card de produto — usa o tema (verde) em vez de azul hardcoded.
+.product-header {
+  padding: 1.25rem;
+  background: linear-gradient(
+    135deg,
+    var(--primary-color) 0%,
+    var(--primary-dark) 100%
+  );
+  color: var(--text-inverse);
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.25rem;
+  }
+
+  small {
+    opacity: 0.85;
+    font-family: monospace;
+  }
+}
+
+.product-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  padding: 1rem 0;
+
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: center;
+
+    @media (max-width: 576px) {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: baseline;
+      text-align: left;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-color);
+
+      &.low-stock {
+        color: var(--danger-color);
+      }
+    }
+  }
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 3rem;
+
+  i {
+    font-size: 2rem;
+    color: var(--text-muted);
+  }
+}
+

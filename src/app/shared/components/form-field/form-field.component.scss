@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--text-color);
+}
+
+.input-wrapper {
+  position: relative;
+  width: 100%;
+
+  &.has-icon {
+    > i {
+      position: absolute;
+      left: 0.75rem;
+      top: 1.25rem;
+      transform: translateY(-50%);
+      color: var(--text-color-secondary);
+      z-index: 1;
+      font-size: 0.875rem;
+    }
+
+    ::ng-deep {
+      input.p-inputtext,
+      .p-dropdown,
+      textarea {
+        padding-left: 2.5rem !important;
+      }
+    }
+  }
+
+  ::ng-deep {
+    input,
+    textarea,
+    .p-dropdown,
+    .p-inputmask,
+    .p-autocomplete,
+    .p-inputnumber,
+    .p-password {
+      width: 100%;
+    }
+
+    input.p-inputtext,
+    textarea {
+      padding-block: 0.5rem;
+      padding-right: 0.75rem;
+    }
+  }
+
+  &:not(.has-icon) ::ng-deep {
+    input.p-inputtext,
+    textarea {
+      padding-left: 0.75rem;
+    }
+  }
+}

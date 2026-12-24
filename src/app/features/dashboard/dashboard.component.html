@@ -1,0 +1,252 @@
+<div class="page-container wide">
+  <header class="hero">
+    <img src="assets/images/dashboard.webp" alt="" width="1600" height="560" />
+    <div class="hero-content">
+      @if (authService.currentUser(); as user) {
+        <h1>Olá, {{ user.name.split(" ")[0] }}</h1>
+      }
+      <p>O que entra na oficina agora?</p>
+      <nav class="hero-actions" aria-label="Acesso rápido">
+        @if (permissions.can().manageOrders) {
+          <a routerLink="/service-orders/new" class="hero-action primary">
+            <i class="pi pi-file-edit" aria-hidden="true"></i> Nova OS
+          </a>
+        } @else {
+          <a routerLink="/service-orders" class="hero-action primary">
+            <i class="pi pi-file-edit" aria-hidden="true"></i> Ordens de serviço
+          </a>
+        }
+        @if (permissions.can().viewClients) {
+          <a routerLink="/clients/new" class="hero-action">
+            <i class="pi pi-user-plus" aria-hidden="true"></i> Novo cliente
+          </a>
+          <a routerLink="/vehicles/new" class="hero-action">
+            <i class="pi pi-car" aria-hidden="true"></i> Novo veículo
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  @if (authService.currentUser()) {
+    @if (permissions.can().decidePaymentReversal) {
+      <section class="dashboard-card" aria-labelledby="reversals-title">
+        <h2 id="reversals-title">Estornos aguardando aprovação</h2>
+        <ng-container *ngTemplateOutlet="feedback; context: { $implicit: reversals() }"></ng-container>
+        @if (reversals().data; as page) {
+          <p class="metric-value">{{ page.totalElements }}</p>
+          @if (!page.totalElements) {
+            <p class="text-muted">Nenhum estorno aguardando aprovação.</p>
+          }
+          <ul class="list-none p-0">
+            @for (request of page.content; track request.id) {
+              <li>
+                <a [routerLink]="['/service-orders', request.orderId]">
+                  OS #{{ request.orderId }} — {{ request.amount | currency: "BRL" }}
+                  <span>{{ request.requestedBy.name }} — {{ request.requestedAt | date: "dd/MM/yyyy HH:mm" }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+          @if (reversalPage() + 1 < page.totalPages) {
+            <button type="button" class="p-button p-button-text" [disabled]="reversals().loading" (click)="loadReversals(reversalPage() + 1)">{{ reversalPage() === 0 ? "Ver todas" : "Carregar mais" }}</button>
+          }
+        }
+      </section>
+    }
+    <div class="kpi-grid" [class.operator-grid]="permissions.can().editRegistry && !permissions.can().viewRevenue" [class.mechanic-grid]="isMechanic()">
+      <section class="dashboard-card featured" aria-labelledby="pending-title">
+        <h2 id="pending-title">{{ isMechanic() ? "Minhas ordens" : "Ordens pendentes" }}</h2>
+        <a class="metric-value" routerLink="/service-orders" [queryParams]="{ responsibleId: responsibleId() }" aria-label="Ver ordens de serviço">
+          {{ (countPendingOrders() | number) ?? "—" }}
+        </a>
+        <ng-container *ngTemplateOutlet="feedback; context: { $implicit: pendingCounts() }"></ng-container>
+        <ul class="stages">
+          @for (stage of orderStages(); track stage.status) {
+            <li>
+              <a routerLink="/service-orders" [queryParams]="{ status: stage.status, responsibleId: responsibleId() }"
+                 [attr.aria-label]="'Ver ' + (stage.count === null ? '' : stage.count + ' ') + stage.linkLabel">
+                <i [class]="stage.icon" aria-hidden="true"></i>
+                <span>{{ stage.label }}</span>
+                <strong>{{ (stage.count | number) ?? "—" }}</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (permissions.can().viewRevenue) {
+        <section class="dashboard-card" aria-labelledby="revenue-title">
+          <h2 id="revenue-title">Faturado no mês</h2>
+          <dl>
+            <dt class="sr-only">Valor faturado</dt>
+            <dd class="metric-value">{{ (revenue().data?.totalRevenue | currency: "BRL") ?? "—" }}</dd>
+            <dt class="sr-only">Ordens concluídas</dt>
+            <dd>{{ (revenue().data?.orderCount | number) ?? "—" }} ordens concluídas</dd>
+          </dl>
+          <ng-container *ngTemplateOutlet="feedback; context: { $implicit: revenue() }"></ng-container>
+          <a class="card-link" routerLink="/reports/revenue">Ver faturamento</a>
+        </section>
+      }
+      @if (permissions.can().viewClients) {
+        <section class="dashboard-card" aria-labelledby="registry-title">
+          <h2 id="registry-title">Cadastros ativos</h2>
+          <dl class="registry">
+            <dt>Clientes ativos</dt>
+            <dd>
+              <a routerLink="/clients" class="metric-value" aria-label="Ver clientes ativos">{{ (clients().data | number) ?? "—" }}</a>
+              <ng-container *ngTemplateOutlet="feedback; context: { $implicit: clients() }"></ng-container>
+            </dd>
+            <dt>Veículos ativos</dt>
+            <dd>
+              <a routerLink="/vehicles" class="metric-value" aria-label="Ver veículos ativos">{{ (vehicles().data | number) ?? "—" }}</a>
+              <ng-container *ngTemplateOutlet="feedback; context: { $implicit: vehicles() }"></ng-container>
+            </dd>
+          </dl>
+        </section>
+      }
+      @if (agenda(); as data) {
+        <section class="dashboard-card agenda-card" aria-labelledby="agenda-title" [class.alert]="data.overdueCount > 0">
+          <h2 id="agenda-title">Agenda</h2>
+          <ul class="stages">
+            <li><a routerLink="/agenda"><span>Entregas hoje</span><strong>{{ data.deliveriesToday | number }}</strong></a></li>
+            <li><a routerLink="/agenda" [class.agenda-overdue]="data.overdueCount > 0"><span>Atrasadas</span><strong>{{ data.overdueCount | number }}</strong></a></li>
+            <li><a routerLink="/agenda"><span>Sem previsão</span><strong>{{ data.unscheduledCount | number }}</strong></a></li>
+          </ul>
+        </section>
+      }
+      @if (payables(); as data) {
+        <section class="dashboard-card" aria-labelledby="payables-title" [class.alert]="data.overdueCount > 0">
+          <h2 id="payables-title">Contas a pagar</h2>
+          <dl>
+            <dt>Atrasadas</dt>
+            <dd class="metric-value">{{ data.overdueTotal | currency: "BRL" }}</dd>
+            <dd>{{ data.overdueCount }} {{ data.overdueCount === 1 ? "conta" : "contas" }}</dd>
+            <dt>Vencimentos nos próximos 7 dias</dt>
+            <dd>{{ data.dueNext7DaysTotal | currency: "BRL" }}</dd>
+          </dl>
+          <a class="card-link" routerLink="/payables" [queryParams]="{ overdue: true }">Ver contas atrasadas</a>
+        </section>
+      }
+      <section class="dashboard-card" aria-labelledby="stock-title" [class.alert]="(lowStockCount().data ?? 0) > 0">
+        <h2 id="stock-title">Estoque baixo</h2>
+        <dl>
+          <dt class="sr-only">Produtos com estoque baixo</dt>
+          <dd class="metric-value">
+            <a routerLink="/products" aria-label="Ver produtos com estoque baixo">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              {{ (lowStockCount().data | number) ?? "—" }}
+            </a>
+          </dd>
+        </dl>
+        @if ((lowStockCount().data ?? 0) > 0) {
+          <p>Reposição necessária</p>
+        }
+        <ng-container *ngTemplateOutlet="feedback; context: { $implicit: lowStockCount() }"></ng-container>
+        <a class="card-link" routerLink="/products">Ver produtos</a>
+      </section>
+    </div>
+
+    <div class="details-grid">
+      <section class="dashboard-card orders" aria-labelledby="orders-title">
+        <div class="dash-section-header">
+          <h2 id="orders-title">{{ isMechanic() ? "Minhas ordens em andamento" : "Ordens em andamento" }}</h2>
+          <a routerLink="/service-orders" [queryParams]="{ responsibleId: responsibleId() }" aria-label="Ver todas as ordens de serviço">Ver todas</a>
+        </div>
+        <ng-container *ngTemplateOutlet="feedback; context: { $implicit: recentOrders() }"></ng-container>
+        @if (recentOrders().data; as orders) {
+          @if (orders.length) {
+            <table aria-labelledby="orders-title">
+              <thead>
+                <tr>
+                  <th scope="col">Número</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Veículo</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">Aberta em</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of orders; track order.id) {
+                  <tr>
+                    <td data-label="Número"><a [routerLink]="['/service-orders', order.id]">OS #{{ order.id }}</a></td>
+                    <td data-label="Cliente">{{ order.clientName || "—" }}</td>
+                    <td data-label="Veículo"><div>{{ order.vehicleModel || "—" }}<small>{{ order.vehiclePlate }}</small></div></td>
+                    <td data-label="Situação"><app-service-order-status-tag [status]="order.status"></app-service-order-status-tag></td>
+                    <td data-label="Aberta em" class="numeric">{{ (order.createdAt | date: "dd/MM/yyyy") ?? "—" }}</td>
+                    <td data-label="Total" class="numeric">{{ (order.totalAmount | currency: "BRL") ?? "—" }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <div class="empty-state">
+              <p>{{ isMechanic() ? "Você não tem ordens em andamento." : "Nenhuma ordem pendente." }}</p>
+              @if (permissions.can().manageOrders) {
+                <a routerLink="/service-orders/new">Criar nova OS</a>
+              }
+            </div>
+          }
+        }
+      </section>
+
+      <section class="dashboard-card products" aria-labelledby="products-title">
+        <div class="dash-section-header">
+          <h2 id="products-title">Produtos com estoque baixo</h2>
+          <a routerLink="/products">Ver produtos</a>
+        </div>
+        <ng-container *ngTemplateOutlet="feedback; context: { $implicit: lowStockProducts() }"></ng-container>
+        @if (lowStockProducts().data; as products) {
+          @if (products.length) {
+            <table aria-labelledby="products-title">
+              <thead>
+                <tr>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Categoria</th>
+                  <th scope="col">Estoque / Mínimo</th>
+                  @if (permissions.can().moveStock) {
+                    <th scope="col"><span class="sr-only">Ação</span></th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of products; track product.id) {
+                  <tr>
+                    <td data-label="Produto"><div><strong>{{ product.name }}</strong><small>{{ product.barcode }}</small></div></td>
+                    <td data-label="Categoria">{{ product.categoryName || "—" }}</td>
+                    <td data-label="Estoque / Mínimo" class="numeric stock-quantity">
+                      <span>{{ product.stockQuantity | number }} / {{ (product.minimumStock | number) ?? "—" }} {{ product.unit }}</span>
+                    </td>
+                    @if (permissions.can().moveStock) {
+                      <td data-label="Ação">
+                        <a class="stock-action" [routerLink]="['/products', product.id, 'stock']"
+                           [attr.aria-label]="'Movimentar estoque de ' + product.name" title="Movimentar estoque">
+                          <i class="pi pi-box" aria-hidden="true"></i>
+                        </a>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <div class="empty-state">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              <p>Nenhum produto com estoque baixo. Tudo em ordem!</p>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<ng-template #feedback let-state>
+  @if (state.loading) {
+    <p class="block-feedback" role="status">Carregando…</p>
+  } @else if (state.error) {
+    <p class="block-feedback" role="status">— Não foi possível carregar.</p>
+    <button type="button" class="p-button p-button-text" (click)="loadSummary()">Tentar novamente</button>
+  }
+</ng-template>

@@ -1,0 +1,152 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Revisões</h1>
+      <p class="text-muted">
+        Veículos que atingiram o intervalo de revisão, do último atendimento
+        mais antigo para o mais recente
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    @if (failed()) {
+      <div class="empty-state" role="alert">
+        <i class="pi pi-exclamation-circle"></i>
+        <p>Não foi possível carregar as revisões pendentes</p>
+        <button
+          pButton
+          type="button"
+          label="Tentar novamente"
+          icon="pi pi-refresh"
+          class="p-button-outlined p-button-sm"
+          (click)="retry()"
+        ></button>
+      </div>
+    } @else {
+      <section aria-label="Veículos com revisão pendente">
+        <p-table
+          [value]="revisions()"
+          [loading]="loading()"
+          [paginator]="true"
+          [rows]="pageSize"
+          [first]="first()"
+          [totalRecords]="totalRecords()"
+          [lazy]="true"
+          [lazyLoadOnInit]="false"
+          (onLazyLoad)="onPage($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} veículos"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Placa</th>
+              <th scope="col">Veículo</th>
+              <th scope="col">Último atendimento</th>
+              <th scope="col">KM no atendimento</th>
+              <th scope="col">KM atual</th>
+              <th scope="col">Tempo decorrido</th>
+              <th scope="col">KM rodados</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-revision>
+            <tr>
+              <td>
+                <span class="font-bold">{{ revision.clientName }}</span>
+                @if (permissions.can().viewClients) {
+                  <span class="client-phone text-muted">{{
+                  revision.clientPhone || "-"
+                }}</span>
+                }
+              </td>
+              <td>
+                <span class="plate">{{ revision.licensePlate }}</span>
+              </td>
+              <td>{{ revision.brand }} {{ revision.model }}</td>
+              <td>{{ revision.lastServiceDate | date: "dd/MM/yyyy" }}</td>
+              <td>
+                @if (
+                  revision.lastServiceMileage !== null &&
+                  revision.lastServiceMileage !== undefined
+                ) {
+                  {{ revision.lastServiceMileage | number: "1.0-0" }} km
+                } @else {
+                  -
+                }
+              </td>
+              <td>
+                @if (
+                  revision.currentMileage !== null &&
+                  revision.currentMileage !== undefined
+                ) {
+                  {{ revision.currentMileage | number: "1.0-0" }} km
+                } @else {
+                  -
+                }
+              </td>
+              <td>{{ monthsLabel(revision.monthsSinceLastService) }}</td>
+              <td>
+                @if (
+                  revision.kmSinceLastService !== null &&
+                  revision.kmSinceLastService !== undefined
+                ) {
+                  {{ revision.kmSinceLastService | number: "1.0-0" }} km
+                } @else {
+                  -
+                }
+              </td>
+              <td>
+                <div class="criteria">
+                  @for (criterion of revision.triggeredBy; track criterion) {
+                    <p-tag
+                      [value]="criterionLabel(criterion)"
+                      [severity]="criterionSeverity(criterion)"
+                    ></p-tag>
+                  }
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                <a
+                  [routerLink]="['/vehicles', revision.vehicleId, 'history']"
+                  pButton
+                  icon="pi pi-history"
+                  class="p-button-text p-button-sm"
+                  pTooltip="Histórico de atendimentos"
+                  [attr.aria-label]="
+                    'Histórico de atendimentos do veículo ' +
+                    revision.licensePlate
+                  "
+                  tooltipPosition="top"
+                  tooltipStyleClass="tooltip-text"
+                ></a>
+                @if (revisionWhatsAppLink(revision); as whatsapp) {
+                  <a pButton icon="pi pi-whatsapp" class="p-button-text p-button-sm"
+                    label="Lembrar no WhatsApp"
+                    [href]="whatsapp" target="_blank" rel="noopener noreferrer"></a>
+                }
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="10" class="text-center">
+                <div class="empty-state">
+                  <i class="pi pi-check-circle"></i>
+                  <p>Nenhum veículo com revisão pendente</p>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    }
+  </div>
+</div>

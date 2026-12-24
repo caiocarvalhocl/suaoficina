@@ -1,0 +1,791 @@
+<div class="page-container narrow no-print">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-title-row">
+        <h1>{{ isEditing() ? "OS #" + order.id : "Nova Ordem de Serviço" }}</h1>
+        @if (isEditing() && order.status) {
+          <p-tag
+            [value]="getStatusLabel(order.status)"
+            [severity]="getStatusSeverity(order.status)"
+          ></p-tag>
+        }
+      </div>
+      <p class="text-muted">
+        {{
+          isEditing()
+            ? "Gerencie os detalhes da ordem de serviço"
+            : "A OS começa como orçamento e só é aberta depois da aprovação do cliente"
+        }}
+      </p>
+    </div>
+    <div class="header-actions">
+      @if (canChangeStatus) {
+        <div class="status-actions">
+          @if (order.status === "QUOTE" && canDecideQuote) {
+            <button
+              pButton
+              label="Aprovar orçamento"
+              icon="pi pi-check"
+              class="p-button-sm p-button-success"
+              [loading]="deciding()"
+              (click)="confirmApprove()"
+            ></button>
+            <button
+              pButton
+              label="Recusar orçamento"
+              icon="pi pi-thumbs-down"
+              class="p-button-sm p-button-danger p-button-outlined"
+              [disabled]="deciding()"
+              (click)="openRejectDialog()"
+            ></button>
+          }
+          @if (canTransitionTo("IN_PROGRESS") && order.status === "OPEN") {
+            <button
+              pButton
+              label="Iniciar"
+              icon="pi pi-play"
+              class="p-button-sm p-button-warning"
+              (click)="changeStatus('IN_PROGRESS')"
+            ></button>
+          }
+          @if (canTransitionTo("WAITING_PARTS")) {
+            <button
+              pButton
+              label="Aguardando Peças"
+              icon="pi pi-clock"
+              class="p-button-sm p-button-secondary"
+              (click)="changeStatus('WAITING_PARTS')"
+            ></button>
+            <button
+              pButton
+              label="Concluir"
+              icon="pi pi-check"
+              class="p-button-sm p-button-success"
+              [disabled]="!!order.hasPendingAddendum"
+              [attr.title]="order.hasPendingAddendum ? 'Aprove ou recuse o aditivo antes de concluir.' : null"
+              (click)="changeStatus('COMPLETED')"
+            ></button>
+          }
+          @if (canTransitionTo("IN_PROGRESS") && order.status === "WAITING_PARTS") {
+            <button
+              pButton
+              label="Retomar"
+              icon="pi pi-play"
+              class="p-button-sm p-button-warning"
+              (click)="changeStatus('IN_PROGRESS')"
+            ></button>
+          }
+          @if (permissions.can().cancelOrderDirectly && canTransitionTo("CANCELLED")) {
+            <button
+              pButton
+              icon="pi pi-times"
+              class="p-button-sm p-button-danger"
+              label="Cancelar OS"
+              (click)="changeStatus('CANCELLED')"
+            ></button>
+          }
+        </div>
+      }
+      @if (completionWhatsAppLink; as whatsapp) {
+        <a pButton label="Avisar no WhatsApp" icon="pi pi-whatsapp" class="p-button-sm p-button-outlined"
+          [href]="whatsapp" target="_blank" rel="noopener noreferrer"></a>
+      }
+      @if (canPrint) {
+        <button
+          pButton
+          type="button"
+          label="Imprimir"
+          icon="pi pi-print"
+          [loading]="workshopLoading()"
+          [disabled]="workshopLoading()"
+          class="p-button-outlined p-button-sm"
+          (click)="print()"
+        ></button>
+      }
+      <button
+        pButton
+        routerLink="/service-orders"
+        icon="pi pi-arrow-left"
+        label="Voltar"
+        class="p-button-outlined p-button-secondary p-button-sm"
+      ></button>
+    </div>
+  </div>
+
+  @if (isEditing() && canDecideQuote) {
+    @if (quoteLink(); as link) {
+      <div class="order-notice flex flex-wrap align-items-center gap-2">
+        <p-tag [value]="quoteLinkLabels[link.status]"></p-tag>
+        <span>{{ link.decidedAt ? "Decisão em" : "Validade até" }} {{ (link.decidedAt || link.expiresAt) | date: "dd/MM/yyyy HH:mm" }}</span>
+      </div>
+    }
+    @if (order.status === "QUOTE" && order.id) {
+      <div class="flex flex-column align-items-start gap-1">
+      <button pButton type="button" icon="pi pi-envelope" label="Enviar orçamento ao cliente"
+        [disabled]="!canSendQuoteLink" [loading]="generatingQuoteLink()" (click)="confirmQuoteLink()"
+        [attr.aria-describedby]="canSendQuoteLink ? null : 'quote-link-help'"></button>
+      @if (!canSendQuoteLink) {
+        <small id="quote-link-help" class="block">O orçamento precisa ter pelo menos um item e valor total maior que zero.</small>
+      }
+      </div>
+    }
+  }
+  @if (order.status === "COMPLETED" && order.completionNotifiedAt) {
+    <p class="order-notice">Cliente avisado em {{ order.completionNotifiedAt | date: "dd/MM/yyyy HH:mm" }}</p>
+  }
+  @if (canResendNotification) {
+    <div class="order-notice flex align-items-center gap-2 flex-wrap">
+      <span>Cliente ainda sem aviso de conclusão registrado.</span>
+      <button pButton type="button" label="Reenviar aviso" [loading]="resendingNotification()"
+        [disabled]="resendingNotification()" (click)="resendNotification()"></button>
+    </div>
+  }
+  @if (isEditing() && order.status === "QUOTE") {
+    <p class="order-notice" role="status">
+      <i class="pi pi-info-circle"></i>
+      <span>
+        Orçamento aguardando a aprovação do cliente. As peças só saem do
+        estoque quando o orçamento é aprovado.
+      </span>
+    </p>
+  }
+
+  @if (isEditing() && order.approvedAt) {
+    <section class="order-notice approved" aria-label="Aprovação do orçamento">
+      <i class="pi pi-check-circle"></i>
+      <span>
+        Orçamento aprovado por <strong>{{ order.approvedByUserName || "cliente" }}</strong>
+        em {{ order.approvedAt | date: "dd/MM/yyyy HH:mm" }}, no total de
+        <strong>{{ order.approvedTotal | currency: "BRL" }}</strong>.
+        Itens incluídos depois da aprovação aguardam a aprovação do cliente. Cliente e veículo não mudam e o desconto só pode aumentar.
+      </span>
+    </section>
+  }
+
+  @if (isEditing() && order.status === "REJECTED") {
+    <p class="order-notice" role="status">
+      <i class="pi pi-ban"></i>
+      <span>
+        Orçamento recusado. Esta OS não pode mais ser alterada.
+        @if (rejectionReasonOfOrder()) {
+          Motivo: {{ rejectionReasonOfOrder() }}
+        }
+      </span>
+    </p>
+  }
+
+  @if (isEditing() && order.id) {
+    <app-service-order-cancellation
+      [order]="order"
+      (orderChange)="onCancellationChange($event)"
+    ></app-service-order-cancellation>
+  }
+
+  @if (isReadOnlyForUser) {
+    <p class="order-notice" role="status">
+      <i class="pi pi-lock"></i>
+      <span>
+        Somente o mecânico responsável altera esta OS. Você pode apenas
+        consultá-la.
+      </span>
+    </p>
+  }
+
+  <div class="card form-card">
+    <form (ngSubmit)="onSubmit()">
+      
+      <h5 class="section-title">
+        <i class="pi pi-user"></i> Cliente e Veículo
+      </h5>
+      <div class="formgrid grid">
+        <app-form-field
+          label="Cliente"
+          inputId="client"
+          icon="pi pi-user"
+          [required]="true"
+        >
+          @if (permissions.can().viewClients) {
+          <p-autoComplete
+            inputId="client"
+            [(ngModel)]="selectedClient"
+            name="client"
+            [suggestions]="clientLookup.suggestions()"
+            (completeMethod)="searchClients($event)"
+            [delay]="0"
+            (onSelect)="onClientSelect($event)"
+            (onClear)="onClientClear()"
+            field="name"
+            placeholder="Buscar cliente..."
+            [dropdown]="true"
+            styleClass="w-full"
+            [disabled]="!canEditOrderData || approvedTermsLocked"
+            [attr.title]="approvedTermsLocked ? 'Cliente não pode ser alterado após aprovação.' : null"
+          ></p-autoComplete>
+          } @else {
+            <input id="client" pInputText class="w-full" [value]="order.clientName ?? ''" disabled />
+          }
+        </app-form-field>
+
+        <app-form-field
+          label="Veículo"
+          inputId="vehicle"
+          icon="pi pi-car"
+          [required]="true"
+        >
+          @if (permissions.can().viewClients) {
+          <p-dropdown
+            inputId="vehicle"
+            [(ngModel)]="order.vehicleId"
+            name="vehicleId"
+            [options]="clientVehicles"
+            optionLabel="licensePlate"
+            optionValue="id"
+            placeholder="{{
+              clientVehicles.length
+                ? 'Selecione o veículo'
+                : 'Selecione um cliente primeiro'
+            }}"
+            [disabled]="!clientVehicles.length || !canEditOrderData || approvedTermsLocked"
+            [attr.title]="approvedTermsLocked ? 'Veículo não pode ser alterado após aprovação.' : null"
+            styleClass="w-full"
+          >
+            <ng-template let-v pTemplate="selectedItem">
+              <span>{{ v.licensePlate }}{{ v.active === false ? " (inativo)" : "" }}</span>
+            </ng-template>
+            <ng-template let-v pTemplate="item">
+              <span
+                >{{ v.licensePlate }} — {{ v.brand }} {{ v.model }}{{
+                  v.active === false ? " (inativo)" : ""
+                }}</span
+              >
+            </ng-template>
+          </p-dropdown>
+          } @else {
+            <input id="vehicle" pInputText class="w-full" [value]="(order.vehiclePlate ?? '') + ' - ' + (order.vehicleModel ?? '')" disabled />
+          }
+        </app-form-field>
+
+        <app-form-field
+          label="Km de Entrada"
+          inputId="entryMileage"
+          icon="pi pi-compass"
+          colClass="md:col-4"
+        >
+          <p-inputNumber
+            inputId="entryMileage"
+            [(ngModel)]="order.entryMileage"
+            name="entryMileage"
+            [min]="0"
+            suffix=" km"
+            locale="pt-BR"
+            styleClass="w-full"
+            [disabled]="!canEditOrderData"
+          ></p-inputNumber>
+        </app-form-field>
+
+        <app-form-field label="Desconto" inputId="discount" colClass="md:col-4">
+          <p-inputNumber
+            inputId="discount"
+            [(ngModel)]="order.discountAmount"
+            name="discountAmount"
+            [attr.aria-invalid]="discountReduced"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            styleClass="w-full"
+            [disabled]="!canEditOrderData"
+          ></p-inputNumber>
+          @if (discountReduced) {
+            <small class="p-error" role="alert">Em OS aprovada o desconto só pode ser aumentado.</small>
+          }
+        </app-form-field>
+
+        @if (canEditOrderData) {
+          <app-form-field
+            label="Mecânico responsável"
+            inputId="responsible"
+            icon="pi pi-wrench"
+            colClass="md:col-4"
+          >
+            <p-dropdown
+              inputId="responsible"
+              [(ngModel)]="order.responsibleId"
+              name="responsibleId"
+              [options]="responsibleOptions()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Sem responsável"
+              [showClear]="true"
+              styleClass="w-full"
+            ></p-dropdown>
+          </app-form-field>
+        } @else if (isEditing()) {
+          <app-form-field
+            label="Mecânico responsável"
+            inputId="responsibleName"
+            icon="pi pi-wrench"
+            colClass="md:col-4"
+          >
+            <input
+              pInputText
+              id="responsibleName"
+              name="responsibleName"
+              readonly
+              [value]="order.responsibleName || 'Sem responsável'"
+            />
+          </app-form-field>
+        }
+
+        <app-form-field label="Observações" inputId="notes" colClass="col-12">
+          <textarea
+            pInputTextarea
+            id="notes"
+            [(ngModel)]="order.notes"
+            name="notes"
+            rows="2"
+            placeholder="Observações gerais da OS..."
+            [disabled]="!canEditOrderData"
+          ></textarea>
+        </app-form-field>
+      </div>
+
+      
+      <h5 class="section-title">Entrada da moto</h5>
+      <div class="formgrid grid" [formGroup]="checklist">
+        <app-form-field label="Defeito relatado" inputId="reportedProblem" colClass="col-12" [errorMessage]="checklist.controls.reportedProblem.invalid ? 'Informe até 1000 caracteres' : null">
+          <textarea pInputTextarea id="reportedProblem" formControlName="reportedProblem" rows="3" maxlength="1000"></textarea>
+        </app-form-field>
+        <app-form-field label="Nível de combustível" inputId="fuelLevel">
+          <p-dropdown inputId="fuelLevel" formControlName="fuelLevel" [options]="fuelLevels" [showClear]="true" placeholder="Selecione" styleClass="w-full"></p-dropdown>
+        </app-form-field>
+        <app-form-field label="Acessórios" inputId="accessories" [errorMessage]="checklist.controls.accessories.invalid ? 'Informe até 255 caracteres' : null">
+          <input pInputText id="accessories" formControlName="accessories" maxlength="255" />
+        </app-form-field>
+        <app-form-field label="Previsão de entrega" inputId="expectedDeliveryAt">
+          <p-calendar inputId="expectedDeliveryAt" formControlName="expectedDeliveryAt" dateFormat="dd/mm/yy" [showTime]="true" [showIcon]="true" [showButtonBar]="true" hourFormat="24" styleClass="w-full"></p-calendar>
+        </app-form-field>
+        <app-form-field label="Garantia em dias" inputId="warrantyDays" [errorMessage]="checklist.controls.warrantyDays.invalid ? 'Informe um número inteiro de 0 a 3650' : null">
+          <p-inputNumber inputId="warrantyDays" formControlName="warrantyDays" [min]="0" [max]="3650" [useGrouping]="false" styleClass="w-full"></p-inputNumber>
+        </app-form-field>
+        <app-form-field label="Termos da garantia" inputId="warrantyTerms" colClass="col-12" [errorMessage]="checklist.controls.warrantyTerms.invalid ? 'Informe até 1000 caracteres' : null">
+          <textarea pInputTextarea id="warrantyTerms" formControlName="warrantyTerms" rows="3" maxlength="1000"></textarea>
+        </app-form-field>
+      </div>
+
+      <div class="section-header">
+        <h5 class="section-title"><i class="pi pi-list"></i> Itens da OS</h5>
+        @if (canEditItems) {
+          <button
+            pButton
+            type="button"
+            label="Adicionar Item"
+            icon="pi pi-plus"
+            class="p-button-sm p-button-outlined"
+            (click)="openItemDialog()"
+          ></button>
+        }
+      </div>
+
+      @if (order.hasPendingAddendum) {
+        <section class="order-notice pending" aria-label="Aditivo pendente">
+          <i class="pi pi-exclamation-circle"></i>
+          <div class="order-notice-body">
+            <p class="order-notice-text">Aditivo pendente: {{ order.pendingAddendumTotal | currency: "BRL" }} aguardando aprovação do cliente</p>
+            @if (canDecideAddendum) {
+              <div class="order-notice-actions">
+                <button pButton type="button" label="Aprovar aditivo" icon="pi pi-check" class="p-button-sm p-button-success" [loading]="deciding()" (click)="confirmApprove()"></button>
+                <button pButton type="button" label="Recusar aditivo" icon="pi pi-thumbs-down" class="p-button-sm p-button-danger p-button-outlined" [disabled]="deciding()" (click)="openRejectDialog()"></button>
+                <button pButton type="button" label="Enviar aditivo ao cliente" icon="pi pi-envelope" class="p-button-sm p-button-outlined" [disabled]="!canSendQuoteLink" [loading]="generatingQuoteLink()" (click)="confirmQuoteLink()"></button>
+              </div>
+            }
+          </div>
+        </section>
+      }
+      <p-table [value]="order.items || []" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Tipo</th>
+            <th>Descrição</th>
+            <th style="width: 80px">Qtd</th>
+            <th style="width: 120px">Unitário</th>
+            <th style="width: 120px">Total</th>
+            @if (canEditItems) {
+              <th style="width: 60px"></th>
+            }
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-item let-i="rowIndex">
+          <tr [style.background]="item.pendingApproval ? 'var(--notice-bg)' : null">
+            <td>
+              <p-tag
+                [value]="getItemTypeLabel(item.type)"
+                [severity]="getItemTypeSeverity(item.type)"
+              ></p-tag>
+            </td>
+            <td>
+              {{ item.description }}
+              @if (item.serviceCatalogId) {
+                <br /><small class="text-muted">{{ catalogName(item.serviceCatalogId) || "Serviço do catálogo #" + item.serviceCatalogId }}</small>
+              }
+              @if (item.pendingApproval) {
+                <p-tag styleClass="ml-2" value="Aguardando aprovação" severity="warning"></p-tag>
+              }
+              @if (item.productName && item.productName !== item.description) {
+                <br /><small class="text-muted">{{ item.productName }}</small>
+              }
+            </td>
+            <td>{{ item.quantity | number }}</td>
+            <td>{{ item.unitPrice | currency: "BRL" }}</td>
+            <td class="font-bold">
+              {{
+                item.totalPrice || item.unitPrice * item.quantity
+                  | currency: "BRL"
+              }}
+            </td>
+            @if (canEditItems) {
+              <td>
+                <button
+                  pButton
+                  icon="pi pi-trash"
+                  class="p-button-text p-button-sm p-button-danger"
+                  aria-label="Remover item"
+                  (click)="confirmRemoveItem(item, i)"
+                ></button>
+              </td>
+            }
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="canEditItems ? 6 : 5" class="text-center p-3">
+              <small class="text-muted">Nenhum item adicionado</small>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="footer">
+          <tr>
+            <td colspan="4" class="text-right font-bold">Subtotal:</td>
+            <td class="font-bold" [attr.colspan]="canEditItems ? 2 : 1">
+              {{
+                (order.servicesAmount || 0) + (order.partsAmount || 0)
+                  | currency: "BRL"
+              }}
+            </td>
+          </tr>
+          @if (order.discountAmount) {
+            <tr>
+              <td colspan="4" class="text-right text-muted">Desconto:</td>
+              <td class="text-muted" [attr.colspan]="canEditItems ? 2 : 1">
+                -{{ order.discountAmount | currency: "BRL" }}
+              </td>
+            </tr>
+          }
+          <tr>
+            <td
+              colspan="4"
+              class="text-right font-bold"
+              style="font-size: 1.1rem"
+            >
+              Total:
+            </td>
+            <td
+              class="font-bold"
+              style="font-size: 1.1rem"
+              [attr.colspan]="canEditItems ? 2 : 1"
+            >
+              {{
+                (isEditing() ? order.totalAmount : localTotal) | currency: "BRL"
+              }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      
+      @if (canEditChecklist) {
+        <div class="form-actions">
+          <button
+            pButton
+            type="button"
+            label="Cancelar"
+            class="p-button-text p-button-secondary"
+            routerLink="/service-orders"
+          ></button>
+          <button
+            pButton
+            type="submit"
+            [label]="isEditing() ? 'Salvar Alterações' : 'Criar Orçamento'"
+            icon="pi pi-check"
+            [loading]="saving()"
+            [disabled]="discountReduced || checklist.invalid"
+            class="p-button-primary px-4"
+          ></button>
+        </div>
+      }
+    </form>
+  </div>
+
+  @if (
+    isEditing() &&
+    canViewPayments
+  ) {
+    <app-service-order-payments [order]="order"></app-service-order-payments>
+  }
+
+  @if (isEditing() && order.status === "COMPLETED" && permissions.can().manageFiscalDocuments) {
+    <app-order-fiscal-documents [order]="order"></app-order-fiscal-documents>
+  }
+
+  @if (isEditing()) {
+    <app-service-order-cost [order]="order"></app-service-order-cost>
+  }
+
+  @if (isEditing()) {
+    <div class="card form-card decisions-card">
+      <h5 class="section-title">
+        <i class="pi pi-history"></i> Histórico de decisões
+      </h5>
+      <p-table [value]="decisions()" styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Decisão</th>
+            <th>Data</th>
+            <th>Responsável</th>
+            <th>Total</th>
+            <th>Motivo</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-decision>
+          <tr>
+            <td>
+              <p-tag
+                [value]="getDecisionLabel(decision.decision)"
+                [severity]="getDecisionSeverity(decision.decision)"
+              ></p-tag>
+              @if (decision.scope) {
+                <small class="block mt-1">{{ decision.scope === "ADDENDUM" ? "Aditivo" : "Orçamento" }}</small>
+              }
+            </td>
+            <td>{{ decision.decidedAt | date: "dd/MM/yyyy HH:mm" }}</td>
+            <td>{{ decision.decidedByUserName || "Cliente" }}</td>
+            <td>{{ decision.totalAmount | currency: "BRL" }}</td>
+            <td>{{ decision.reason || "—" }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="5" class="text-center p-3">
+              <small class="text-muted">Nenhuma decisão registrada</small>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    @if (order.id) {
+      <app-service-order-cancellation
+        view="history"
+        [order]="order"
+      ></app-service-order-cancellation>
+    }
+  }
+</div>
+
+@if (canPrint) {
+  <app-service-order-print [order]="order" [workshop]="workshop()"></app-service-order-print>
+}
+
+
+<p-dialog
+  header="Adicionar Item"
+  [(visible)]="showItemDialog"
+  [style]="{ width: 'min(35rem, calc(100vw - 2rem))' }"
+  [modal]="true"
+>
+  <div class="dialog-body">
+  <div class="formgrid grid">
+    <app-form-field label="Tipo" inputId="itemType" colClass="col-12">
+      <p-dropdown
+        inputId="itemType"
+        [(ngModel)]="newItem.type"
+        name="itemType"
+        [options]="itemTypeOptions"
+        optionLabel="label"
+        optionValue="value"
+        (onChange)="onItemTypeChange()"
+        styleClass="w-full"
+      ></p-dropdown>
+    </app-form-field>
+
+    @if (newItem.type === "SERVICE" && serviceCatalog().length) {
+      <app-form-field label="Serviço do catálogo" inputId="serviceCatalogId" colClass="col-12">
+        <p-dropdown inputId="serviceCatalogId" name="serviceCatalogId" [ngModel]="newItem.serviceCatalogId"
+          (ngModelChange)="selectCatalogItem($event)" [options]="serviceCatalog()" optionLabel="name" optionValue="id"
+          [filter]="true" [showClear]="true" placeholder="Selecione um serviço" styleClass="w-full"></p-dropdown>
+      </app-form-field>
+    }
+    @if (newItem.type === "PART") {
+      <app-form-field
+        label="Código de barras"
+        inputId="itemBarcode"
+        icon="pi pi-barcode"
+        colClass="col-12"
+      >
+        <input
+          pInputText
+          appFocusOnCreate
+          id="itemBarcode"
+          [(ngModel)]="barcode"
+          name="itemBarcode"
+          autocomplete="off"
+          placeholder="Leia ou digite o código e pressione Enter"
+          [readOnly]="lookingUpBarcode()"
+          (keydown.enter)="onBarcodeEnter($event)"
+        />
+      </app-form-field>
+
+      <app-form-field label="Produto" inputId="product" colClass="col-12">
+        <p-autoComplete
+          inputId="product"
+          [(ngModel)]="selectedProduct"
+          name="product"
+          [suggestions]="productLookup.suggestions()"
+          (completeMethod)="searchProducts($event)"
+          [delay]="0"
+          (onSelect)="onProductSelect($event)"
+          (ngModelChange)="onProductChange($event)"
+          field="name"
+          placeholder="Buscar produto..."
+          [dropdown]="true"
+          styleClass="w-full"
+        ></p-autoComplete>
+      </app-form-field>
+    }
+
+    <app-form-field
+      label="Descrição"
+      inputId="itemDescription"
+      [required]="true"
+      colClass="col-12"
+    >
+      <input
+        pInputText
+        id="itemDescription"
+        [(ngModel)]="newItem.description"
+        name="itemDescription"
+        placeholder="Ex: Troca de óleo, Filtro de ar..."
+      />
+    </app-form-field>
+
+    <app-form-field label="Quantidade" inputId="itemQty">
+      <p-inputNumber
+        inputId="itemQty"
+        [(ngModel)]="newItem.quantity"
+        name="itemQty"
+        [min]="1"
+        locale="pt-BR"
+        styleClass="w-full"
+      ></p-inputNumber>
+    </app-form-field>
+
+    <app-form-field label="Preço Unitário" inputId="itemPrice">
+      <p-inputNumber
+        inputId="itemPrice"
+        [(ngModel)]="newItem.unitPrice"
+        name="itemPrice"
+        [disabled]="!permissions.can().manageServiceCatalog && newItem.type === 'SERVICE' && newItem.serviceCatalogId !== null && newItem.serviceCatalogId !== undefined"
+        [readonly]="!permissions.can().setPartPrice && newItem.type === 'PART' && newItem.productId !== undefined"
+        mode="currency"
+        currency="BRL"
+        locale="pt-BR"
+        styleClass="w-full"
+      ></p-inputNumber>
+    </app-form-field>
+  </div>
+
+  </div>
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      label="Cancelar"
+      class="p-button-text p-button-secondary"
+      (click)="showItemDialog = false"
+    ></button>
+    <button
+      pButton
+      label="Adicionar"
+      icon="pi pi-plus"
+      class="p-button-primary"
+      (click)="addItem()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [header]="canDecideAddendum ? 'Recusar aditivo' : 'Recusar orçamento'"
+  [(visible)]="showRejectDialog"
+  [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }"
+  [modal]="true"
+>
+  <div class="dialog-body">
+  <div class="formgrid grid">
+    <app-form-field
+      label="Motivo (opcional)"
+      inputId="rejectReason"
+      colClass="col-12"
+    >
+      <textarea
+        pInputTextarea
+        id="rejectReason"
+        [(ngModel)]="rejectReason"
+        name="rejectReason"
+        rows="3"
+        [maxlength]="rejectionReasonMaxLength"
+        placeholder="Ex: o cliente achou o valor alto"
+      ></textarea>
+    </app-form-field>
+  </div>
+
+  </div>
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      label="Voltar"
+      class="p-button-text p-button-secondary"
+      (click)="showRejectDialog = false"
+    ></button>
+    <button
+      pButton
+      type="button"
+      [label]="canDecideAddendum ? 'Recusar aditivo' : 'Recusar orçamento'"
+      icon="pi pi-thumbs-down"
+      class="p-button-danger"
+      [loading]="deciding()"
+      (click)="reject()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="canDecideAddendum ? 'Link do aditivo' : 'Link do orçamento'" [visible]="!!generatedQuoteLink()" (visibleChange)="generatedQuoteLink.set(null)"
+  [modal]="true" [style]="{ width: 'min(480px, calc(100vw - 2rem))' }">
+  <div class="dialog-body">
+  @if (generatedQuoteLink(); as link) {
+    <p>{{ link.emailSent ? "E-mail enviado ao cliente" : "Cliente sem e-mail ou sem avisos ativos: envie o link manualmente" }}</p>
+    <p>Válido até {{ link.expiresAt | date: "dd/MM/yyyy HH:mm" }}</p>
+    <label for="quoteLink">{{ canDecideAddendum ? "Link do aditivo" : "Link do orçamento" }}</label>
+    <input pInputText id="quoteLink" class="w-full" [value]="link.link" readonly />
+    <div class="flex flex-wrap gap-2">
+      <button pButton type="button" label="Copiar" icon="pi pi-copy" (click)="copyQuoteLink()"></button>
+      @if (quoteWhatsAppLink; as whatsapp) {
+        <a pButton label="Abrir no WhatsApp" icon="pi pi-whatsapp" [href]="whatsapp" target="_blank" rel="noopener noreferrer"></a>
+      }
+    </div>
+  }
+  </div>
+</p-dialog>
+<p-confirmDialog></p-confirmDialog>
+<p-toast></p-toast>

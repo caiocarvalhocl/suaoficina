@@ -1,0 +1,22 @@
+:host { display: block; padding: 24px; }
+.fiscal-preview { position: relative; overflow: hidden; background: white; color: black; padding: 24px; border-radius: 8px; overflow-wrap: anywhere; }
+header { border-bottom: 2px solid black; margin-bottom: 16px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; border: 1px solid #777; padding: 8px; }
+.watermarks { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-around; pointer-events: none; color: rgba(150, 0, 0, .22); z-index: 1; }
+.watermarks span { display: block; text-align: center; font-size: clamp(16px, 4vw, 32px); font-weight: bold; transform: rotate(-25deg); }
+@media print {
+  :host { padding: 0; }
+  .print-actions { display: none; }
+  .fiscal-preview { padding: 8px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+
+@media screen {
+  .fiscal-preview {
+    h2 { margin: 1rem 0 0.5rem; }
+    p { margin: 0.25rem 0; }
+    table { margin: 0.5rem 0 0.75rem; }
+    header { padding-bottom: 0.75rem; }
+  }
+}

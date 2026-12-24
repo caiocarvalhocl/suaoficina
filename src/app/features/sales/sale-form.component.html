@@ -1,0 +1,115 @@
+<div class="page-container wide">
+  <div class="page-header">
+    <h1>Nova venda de balcão</h1>
+    <a pButton routerLink="/sales" label="Voltar" icon="pi pi-arrow-left" class="p-button-outlined no-underline"></a>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="card">
+      <h2>Cliente</h2>
+      <div class="grid">
+        <div class="field col-12 md:col-6">
+          <label for="client">Cliente cadastrado</label>
+          <p-autoComplete inputId="client" formControlName="client" [suggestions]="clientLookup.suggestions()"
+            (completeMethod)="clientLookup.search($event.query)" field="name" [forceSelection]="true" [dropdown]="true"
+            [showClear]="true" [delay]="0" placeholder="Consumidor avulso" styleClass="w-full" appendTo="body"></p-autoComplete>
+        </div>
+        @if (!form.controls.client.value) {
+          <div class="field col-12 md:col-6">
+            <label for="customerName">Nome do consumidor (opcional)</label>
+            <input id="customerName" pInputText formControlName="customerName" maxlength="120" class="w-full">
+          </div>
+        }
+      </div>
+      <div class="field mb-0">
+        <label for="notes">Observações</label>
+        <textarea id="notes" pInputTextarea formControlName="notes" maxlength="500" rows="2" class="w-full"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Produtos</h2>
+      <div class="grid">
+        <div class="field col-12 md:col-6">
+          <label for="barcode">Código de barras</label>
+          <input id="barcode" pInputText [formControl]="barcode" [readOnly]="scanning() || saving()"
+            (keydown.enter)="scan($event)" placeholder="Leia ou digite e pressione Enter" autocomplete="off" class="w-full">
+        </div>
+        <div class="field col-12 md:col-6">
+          <label for="product">Buscar produto</label>
+          <p-autoComplete inputId="product" [formControl]="productSearch" [suggestions]="productLookup.suggestions()"
+            (completeMethod)="productLookup.search($event.query)" (onSelect)="selectProduct($event)" field="name"
+            placeholder="Nome ou código de barras" [dropdown]="true" [delay]="0" styleClass="w-full" appendTo="body">
+            <ng-template let-product pTemplate="item">
+              {{ product.name }} • {{ product.salePrice | currency:'BRL' }} • Estoque: {{ product.stockQuantity }}
+            </ng-template>
+          </p-autoComplete>
+        </div>
+      </div>
+      <div formArrayName="items">
+        @for (item of items.controls; track item; let i = $index) {
+          <div [formGroupName]="i" class="grid align-items-center border-bottom-1 surface-border py-2">
+            <div class="field col-12 md:col mb-0">
+              <strong>{{ item.controls.product.value.name }}</strong>
+              <div>{{ item.controls.product.value.salePrice | currency:'BRL' }} por unidade</div>
+              <small>Estoque: {{ item.controls.product.value.stockQuantity }}</small>
+            </div>
+            <div class="field col-6 md:col-3 mb-0">
+              <label [for]="'quantity-' + i">Quantidade</label>
+              <p-inputNumber [inputId]="'quantity-' + i" formControlName="quantity" [min]="1"
+                [max]="item.controls.product.value.stockQuantity" [maxFractionDigits]="0" [useGrouping]="false" styleClass="w-full"></p-inputNumber>
+            </div>
+            <div class="col">
+              {{ item.controls.quantity.value * item.controls.product.value.salePrice | currency:'BRL' }}
+            </div>
+            <div class="col-fixed">
+              <button pButton type="button" icon="pi pi-trash" aria-label="Remover produto" class="p-button-text p-button-danger"
+                [disabled]="saving()" (click)="items.removeAt(i)"></button>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-muted">Adicione produtos à venda.</p>
+        }
+      </div>
+      <div class="flex flex-wrap align-items-end justify-content-end gap-4 mt-4">
+        <div>Subtotal<br><strong>{{ subtotalCents / 100 | currency:'BRL' }}</strong></div>
+        <div class="field mb-0">
+          <label for="discount">Desconto</label>
+          <p-inputNumber inputId="discount" formControlName="discount" mode="currency" currency="BRL" locale="pt-BR"
+            [min]="0" [max]="subtotalCents / 100" styleClass="block"></p-inputNumber>
+        </div>
+        <div>Total<br><strong class="text-xl">{{ totalCents / 100 | currency:'BRL' }}</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Pagamentos</h2>
+      <div formArrayName="payments">
+        @for (payment of payments.controls; track payment; let i = $index) {
+          <div [formGroupName]="i" class="grid align-items-end">
+            <div class="field col-12 md:col mb-0">
+              <label [for]="'method-' + i">Forma de pagamento</label>
+              <p-dropdown [inputId]="'method-' + i" formControlName="method" [options]="methods" styleClass="w-full" appendTo="body"></p-dropdown>
+            </div>
+            <div class="field col-12 md:col mb-0">
+              <label [for]="'amount-' + i">Valor</label>
+              <p-inputNumber [inputId]="'amount-' + i" formControlName="amount" mode="currency" currency="BRL" locale="pt-BR"
+                [min]="0" styleClass="w-full"></p-inputNumber>
+            </div>
+            <div class="col-fixed">
+              <button pButton type="button" label="Preencher restante" class="p-button-outlined" [disabled]="saving()" (click)="fillRemaining(i)"></button>
+            </div>
+            <div class="col-fixed">
+              <button pButton type="button" icon="pi pi-trash" aria-label="Remover pagamento" class="p-button-text p-button-danger"
+                [disabled]="saving() || payments.length === 1" (click)="payments.removeAt(i)"></button>
+            </div>
+          </div>
+        }
+      </div>
+      <button pButton type="button" label="Adicionar pagamento" icon="pi pi-plus" class="p-button-outlined mt-2"
+        [disabled]="saving() || payments.length >= 5" (click)="addPayment()"></button>
+      <p role="status" class="mt-3">Diferença: <strong>{{ differenceCents / 100 | currency:'BRL' }}</strong></p>
+    </div>
+    @if (error()) { <p class="text-red-500" role="alert">{{ error() }}</p> }
+    <div class="form-actions">
+      <button pButton type="submit" label="Finalizar venda" icon="pi pi-check" [loading]="saving()" [disabled]="!canSubmit"></button>
+    </div>
+  </form>
+</div>
