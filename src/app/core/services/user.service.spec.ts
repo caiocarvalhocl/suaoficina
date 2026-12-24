@@ -172,7 +172,7 @@ describe("UserService", () => {
 
       expect(authService.getToken()).toBe("new-token");
       expect(localStorage.getItem("suaoficina_refresh_token")).toBeNull();
-      expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual({ ...newSession.user, mustChangePassword: false });
+      expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual(newSession.user);
       expect(authService.currentUser()).toEqual({ ...newSession.user, mustChangePassword: false });
     });
 
@@ -184,7 +184,7 @@ describe("UserService", () => {
           expect(error.status).toBe(400);
           expect(authService.getToken()).toBe("old-token");
           expect(localStorage.getItem("suaoficina_refresh_token")).toBeNull();
-          expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual({ ...mockUser, mustChangePassword: false });
+          expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual(mockUser);
           done();
         },
       });

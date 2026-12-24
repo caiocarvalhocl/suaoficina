@@ -79,7 +79,7 @@ export class AuthService implements OnDestroy {
     if (!user) {
       this.endSession(false);
     } else if (user.id === this.currentUserSignal()?.id) {
-      this.currentUserSignal.set(user);
+      this.currentUserSignal.set({ ...user, mustChangePassword: this.mustChangePassword() });
     } else {
       this.sessionVersion++;
       this.renewal$ = null;
@@ -178,7 +178,7 @@ export class AuthService implements OnDestroy {
     if (current) {
       const user = { ...current, ...patch };
       this.currentUserSignal.set(user);
-      localStorage.setItem(this.USER_KEY, JSON.stringify(user));
+      this.persistUser(user);
     }
   }
 
@@ -283,10 +283,15 @@ export class AuthService implements OnDestroy {
     this.sessionEnded = false;
     this.accessToken.set(response.token);
     this.expiresAt = Date.now() + response.expiresIn;
-    const user = { ...response.user, canReversePayments: response.user.role === "OPERADOR" && response.user.canReversePayments === true, mustChangePassword: response.mustChangePassword };
-    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
+    const profile = { ...response.user, canReversePayments: response.user.role === "OPERADOR" && response.user.canReversePayments === true };
+    this.persistUser(profile);
+    const user = { ...profile, mustChangePassword: response.mustChangePassword };
     this.currentUserSignal.set(user);
     this.channel?.postMessage({ kind: "session", token: response.token, expiresAt: this.expiresAt, user } satisfies AuthMessage);
+  }
+
+  private persistUser(user: User): void {
+    localStorage.setItem(this.USER_KEY, JSON.stringify({ ...user, mustChangePassword: undefined }));
   }
 
   private getStoredUser(): User | null {
