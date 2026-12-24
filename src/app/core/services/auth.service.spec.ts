@@ -57,6 +57,22 @@ describe("AuthService", () => {
     expect(service.mustChangePassword()).toBeFalse();
   });
 
+  it("keeps the password requirement in memory and out of storage", () => {
+    service.storeSession({ ...mockAuthResponse, user: { ...mockUser, mustChangePassword: true }, mustChangePassword: true });
+    expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual(mockUser);
+    service.requirePasswordChange();
+    expect(localStorage.getItem("suaoficina_user")).not.toContain("mustChangePassword");
+    expect(service.mustChangePassword()).toBeTrue();
+  });
+
+  it("keeps the password requirement when another tab rewrites the stored user", () => {
+    service.storeSession({ ...mockAuthResponse, mustChangePassword: true });
+    localStorage.setItem("suaoficina_user", JSON.stringify({ ...mockUser, name: "Renamed" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "suaoficina_user", storageArea: localStorage }));
+    expect(service.currentUser()?.name).toBe("Renamed");
+    expect(service.mustChangePassword()).toBeTrue();
+  });
+
   it("sends recovery requests to the public endpoints", () => {
     service.forgotPassword("test@example.com").subscribe();
     const forgot = httpMock.expectOne(`${environment.apiUrl}/auth/forgot-password`);
@@ -260,7 +276,7 @@ describe("AuthService", () => {
       service.storeSession(mockAuthResponse);
       service.updateCurrentUser({ name: "Novo nome" });
       expect(service.currentUser()?.name).toBe("Novo nome");
-      expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual(service.currentUser());
+      expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual({ ...mockUser, name: "Novo nome" });
     });
 
     it("clears the session when another tab broadcasts logout", () => {
@@ -331,7 +347,7 @@ describe("AuthService", () => {
 
       expect(service.getToken()).toBe("token-after-password-change");
       expect(localStorage.getItem("suaoficina_refresh_token")).toBeNull();
-      expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual({ ...renamed, mustChangePassword: false });
+      expect(JSON.parse(localStorage.getItem("suaoficina_user")!)).toEqual(renamed);
       expect(service.currentUser()).toEqual({ ...renamed, mustChangePassword: false });
       expect(service.isAuthenticated()).toBeTrue();
     });
